@@ -1,35 +1,58 @@
-# RTLMS — Realtime Log Management System
+# RT-LMS — Realtime Log Management System
 
-A realtime log management system: collect, stream, and inspect application logs from a web dashboard.
+RT-LMS is a full-stack operations dashboard for collecting, streaming, searching and analyzing application logs in real time. It combines a React operations interface, an Express/WebSocket backend, and MongoDB persistence.
 
-## Stack
+## What it includes
 
-- **React** (bootstrapped with Create React App)
-- **JavaScript**
+- Live service-health dashboard with application/server counts, error-rate analytics, active alerts and a streaming log feed
+- Application and server inventory with linked infrastructure, edit/create/delete workflows and destructive-action confirmation
+- Manual incident-log generation with severity, application, server and source-IP metadata
+- Filtering and expandable structured log details backed by MongoDB
+- A constrained read-only browser MongoDB console for `log_entries`, `applications`, `servers` and `alerts`
+- Operations runbooks for error-hotspot aggregation, cascade status sync, service-health reports and retention cleanup
 
-## Getting started
+## Active architecture
+
+```text
+frontend/  React 19 + Vite + Tailwind operations dashboard
+backend/   Express REST API + WebSocket broadcaster + MongoDB data access
+MongoDB    rtlms database, normally exposed locally on port 28000
+```
+
+The backend serves `frontend/dist` automatically when a production build exists.
+
+> Use the `frontend/` and `backend/` directories. The root Create React App files and `temp/` tree are legacy artifacts from earlier iterations, not the active application.
+
+## Run locally
 
 ```bash
+# MongoDB on the expected local port
+docker run -d --name rtlms-mongo -p 28000:27017 mongo:7
+
+# Backend API + WebSocket server
+cd backend
 npm install
-npm start     # dev server on http://localhost:3000
+PORT=5303 MONGO_URI=mongodb://localhost:28000 npm start
+
+# Frontend production build, served by the backend
+cd ../frontend
+npm install
+npm run build
 ```
 
-## Available scripts
+Open `http://localhost:5303/` after building. For frontend development, run `npm run dev` inside `frontend/` and use the Vite proxy.
 
-| Command | Description |
-|---------|-------------|
-| `npm start` | Run the app in development mode with hot reload |
-| `npm run build` | Production build into `build/` |
-| `npm test` | Run the test runner in watch mode |
+## Verification
 
-## Project structure
-
-```
-├── src/        # React application
-├── public/     # static assets
-└── package.json
+```bash
+cd frontend
+npm run build
 ```
 
-## License
+There is no automated test suite yet. Browser verification should cover the dashboard, resource CRUD, log generation/filtering, MongoDB console and operations runbooks.
 
-MIT
+## Safety
+
+RT-LMS has no authentication layer and the operations endpoints can mutate or delete data. Run it only locally or on a trusted internal network. The browser console is intentionally read-only and limited to approved collections and simple `find`, `findOne` and `count` forms.
+
+See `docs/PROJECT_CONTEXT.md` for the detailed API, schema and implementation notes.

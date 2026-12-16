@@ -71,13 +71,13 @@ rtlms-dashboard/
 │   │   ├── useWebSocket.js  ← `useWs()` hook — WS connect/reconnect, topic routing
 │   │   ├── Toast.jsx        ← Toast notification system + `useToast()` hook
 │   │   ├── index.css        ← Global styles + all custom animation keyframes
-│   │   ├── index.js         ← React root mount
+│   │   ├── main.jsx         ← React root mount
 │   │   └── tabs/
 │   │       ├── Dashboard.jsx      ← Live overview, stat cards, charts, alerts, log feed
 │   │       ├── CrudOps.jsx        ← CRUD for Applications and Servers (modal-based)
 │   │       ├── LogManagement.jsx  ← Generate logs + filter/search logs
-│   │       ├── Triggers.jsx       ← 3 operational trigger buttons
-│   │       └── MongoConsole.jsx   ← Browser MongoDB query console
+│   │       ├── Triggers.jsx       ← 4 operational runbooks exposed in the Operations tab
+│   │       └── MongoConsole.jsx   ← Legacy standalone console component (console is integrated in LogManagement)
 │   ├── package.json
 │   └── vite.config.js
 └── docs/
