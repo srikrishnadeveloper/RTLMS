@@ -4,15 +4,19 @@ import { MongoClient, ObjectId } from 'mongodb';
 import { WebSocketServer } from 'ws';
 import { createServer } from 'http';
 import crypto from 'crypto';
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
 
 const app = express();
 const server = createServer(app);
 const wss = new WebSocketServer({ server, path: '/ws' });
 
 // --- Config ---
-const PORT = 8080;
-const MONGO_URI = 'mongodb://localhost:28000';
+const PORT = process.env.PORT || 8080;
+const MONGO_URI = process.env.MONGO_URI || 'mongodb://localhost:28000';
 const DB_NAME = 'rtlms';
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 // --- Middleware ---
 app.use(cors({ origin: ['http://localhost:5173', 'http://localhost:3000'], credentials: true }));
@@ -893,6 +897,18 @@ async function migrateTimestamps() {
   }
   const result = await bulk.execute();
   console.log(`Migrated ${result.modifiedCount} string timestamps to Date objects`);
+}
+
+// --- Production frontend ---
+// Serve the built Vite dashboard when it exists beside the backend. This keeps
+// local development unchanged while allowing one-process deployments.
+const frontendDistPath = path.join(__dirname, '..', 'frontend', 'dist');
+if (fs.existsSync(path.join(frontendDistPath, 'index.html'))) {
+  app.use(express.static(frontendDistPath));
+  app.get('*', (req, res, next) => {
+    if (req.path.startsWith('/api/')) return next();
+    res.sendFile(path.join(frontendDistPath, 'index.html'));
+  });
 }
 
 // --- Start ---
