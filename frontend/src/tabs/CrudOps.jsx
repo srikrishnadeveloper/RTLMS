@@ -158,6 +158,7 @@ export default function CrudOps({ toast }) {
   }
 
   const del = async (type, id) => {
+    if (!window.confirm(`Delete this ${type === 'app' ? 'application' : 'server'}? This cannot be undone.`)) return
     try {
       if (type === 'app') await api.deleteApp(id)
       else await api.deleteServer(id)

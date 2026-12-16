@@ -1,15 +1,17 @@
 import { useState, useCallback } from 'react'
-import { LayoutDashboard, Database, ScrollText, Wifi, WifiOff } from 'lucide-react'
+import { LayoutDashboard, Database, ScrollText, Wifi, WifiOff, Zap } from 'lucide-react'
 import { useWs } from './useWebSocket'
 import Dashboard from './tabs/Dashboard'
 import CrudOps from './tabs/CrudOps'
 import LogManagement from './tabs/LogManagement'
+import Triggers from './tabs/Triggers'
 import Toast, { useToast } from './Toast'
 
 const TABS = [
   { id: 'dashboard', label: 'Dashboard',        icon: LayoutDashboard },
   { id: 'crud',      label: 'Resources',         icon: Database },
   { id: 'logs',      label: 'Logs & Console',    icon: ScrollText },
+  { id: 'operations', label: 'Operations',        icon: Zap },
 ]
 
 export default function App() {
@@ -22,6 +24,7 @@ export default function App() {
       case 'dashboard': return <Dashboard ws={ws} toast={toast} />
       case 'crud': return <CrudOps toast={toast} />
       case 'logs': return <LogManagement toast={toast} ws={ws} />
+      case 'operations': return <Triggers toast={toast} />
       default: return null
     }
   }, [tab, ws, toast])
