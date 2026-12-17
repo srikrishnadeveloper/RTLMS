@@ -2,17 +2,17 @@ export const STATIC_DEMO = typeof window !== 'undefined' && (
   window.location.hostname.endsWith('.vercel.app') || import.meta.env.VITE_RTLMS_STATIC_DEMO === '1'
 )
 
-const KEY = 'rtlms.browser-local-demo.v2'
+const KEY = 'rtlms.browser-local-demo.v3'
 const nowIso = () => new Date().toISOString()
 const hex = () => Math.random().toString(16).slice(2, 10)
 const copy = value => JSON.parse(JSON.stringify(value))
 
 const serverSeed = [
-  { _id: 'srv-prod-01', hostname: 'prod-server-01.rtlms.internal', environment: 'production', status: 'active', datacenter: 'ap-south-1a' },
-  { _id: 'srv-prod-02', hostname: 'prod-server-02.rtlms.internal', environment: 'production', status: 'active', datacenter: 'ap-south-1a' },
-  { _id: 'srv-db-01', hostname: 'prod-db-01.rtlms.internal', environment: 'production', status: 'active', datacenter: 'ap-south-1b' },
-  { _id: 'srv-edge-01', hostname: 'edge-cache-01.rtlms.internal', environment: 'production', status: 'active', datacenter: 'edge-pop' },
-  { _id: 'srv-stage-01', hostname: 'staging-node-01.rtlms.internal', environment: 'staging', status: 'maintenance', datacenter: 'ap-south-1c' },
+  { _id: 'srv-prod-01', hostname: 'prod-server-01', environment: 'production', status: 'active', datacenter: 'ap-south-1a' },
+  { _id: 'srv-prod-02', hostname: 'prod-server-02', environment: 'production', status: 'active', datacenter: 'ap-south-1a' },
+  { _id: 'srv-db-01', hostname: 'prod-db-01', environment: 'production', status: 'active', datacenter: 'ap-south-1b' },
+  { _id: 'srv-edge-01', hostname: 'edge-cache-01', environment: 'production', status: 'active', datacenter: 'edge-pop' },
+  { _id: 'srv-stage-01', hostname: 'staging-node-01', environment: 'staging', status: 'maintenance', datacenter: 'ap-south-1c' },
 ]
 
 const appSeed = [
