@@ -210,7 +210,7 @@ export default function Dashboard({ ws, toast }) {
       {/* Signal strip: the live stream itself becomes the dashboard's index. */}
       <section className="rtlms-signal-strip" aria-label="Live telemetry signal strip">
         <div className="rtlms-signal-copy">
-          <span>live telemetry bus</span>
+          <span>{ws.demo ? 'browser-local demo bus' : 'live telemetry bus'}</span>
           <strong>{(data?.totalLogs ?? 0).toLocaleString()} indexed events</strong>
         </div>
         <div className="rtlms-wave" aria-hidden="true">

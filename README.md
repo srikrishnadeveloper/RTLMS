@@ -25,6 +25,10 @@ MongoDB    rtlms database, normally exposed locally on port 28000
 
 The backend serves `frontend/dist` automatically when a production build exists.
 
+## Static browser-local demo
+
+When the frontend is served from a `.vercel.app` static host, it explicitly switches into a browser-local demo bus instead of showing an empty offline dashboard. The static demo seeds a realistic incident dataset in localStorage, keeps application/server CRUD, log generation, filtering, console queries, alert acknowledgement and operations runbooks usable, and simulates new telemetry locally. This boundary is labeled in the interface; it does not pretend that MongoDB or the WebSocket backend is available. Set `VITE_RTLMS_STATIC_DEMO=1` to exercise the same mode in a local production build.
+
 > Use the `frontend/` and `backend/` directories. The root Create React App files and `temp/` tree are legacy artifacts from earlier iterations, not the active application.
 
 ## Run locally

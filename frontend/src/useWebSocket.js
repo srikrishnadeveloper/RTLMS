@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState, useCallback } from 'react'
+import { STATIC_DEMO, demoSnapshot, demoTick } from './demo-api'
 
 export function useWs() {
   const wsRef = useRef(null)
-  const [logs, setLogs] = useState([])
-  const [dashboard, setDashboard] = useState(null)
-  const [alerts, setAlerts] = useState([])
-  const [connected, setConnected] = useState(false)
+  const [logs, setLogs] = useState(() => STATIC_DEMO ? demoSnapshot().logs : [])
+  const [dashboard, setDashboard] = useState(() => STATIC_DEMO ? demoSnapshot().dashboard : null)
+  const [alerts, setAlerts] = useState(() => STATIC_DEMO ? demoSnapshot().alerts : [])
+  const [connected, setConnected] = useState(STATIC_DEMO)
 
   const mountedRef = useRef(true)
 
@@ -33,9 +34,25 @@ export function useWs() {
 
   useEffect(() => {
     mountedRef.current = true
+    if (STATIC_DEMO) {
+      const publish = () => {
+        if (!mountedRef.current) return
+        const snapshot = demoTick()
+        setLogs(snapshot.logs)
+        setDashboard(snapshot.dashboard)
+        setAlerts(snapshot.alerts)
+      }
+      const first = setTimeout(publish, 600)
+      const interval = setInterval(publish, 4200)
+      return () => {
+        mountedRef.current = false
+        clearTimeout(first)
+        clearInterval(interval)
+      }
+    }
     connect()
     return () => { mountedRef.current = false; wsRef.current?.close() }
   }, [connect])
 
-  return { logs, dashboard, alerts, connected }
+  return { logs, dashboard, alerts, connected, demo: STATIC_DEMO }
 }

@@ -1,3 +1,5 @@
+import { STATIC_DEMO, demoApi } from './demo-api'
+
 const BASE = '/api'
 
 async function req(path, opts = {}) {
@@ -10,7 +12,7 @@ async function req(path, opts = {}) {
   return res.json()
 }
 
-export const api = {
+const realApi = {
   dashboard: () => req('/dashboard/overview'),
   recentLogs: (limit = 50) => req(`/logs/recent?limit=${limit}`),
   logsByLevel: () => req('/logs/by-level'),
@@ -35,3 +37,10 @@ export const api = {
   trigger: (body) => req('/triggers/execute', { method: 'POST', body }),
   mongoExec: (command) => req('/mongodb/execute', { method: 'POST', body: { command } }),
 }
+
+export const api = Object.fromEntries(
+  Object.entries(realApi).map(([key, fn]) => [
+    key,
+    (...args) => STATIC_DEMO && demoApi[key] ? demoApi[key](...args) : fn(...args),
+  ])
+)
