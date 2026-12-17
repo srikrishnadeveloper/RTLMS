@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import { api } from '../api'
+import { STATIC_DEMO } from '../demo-api'
 import {
   Search, Send, ChevronDown, ChevronRight, Filter, Radio,
   Play, Terminal, Loader2, Copy, Check, ScrollText, RefreshCw,
@@ -170,60 +171,6 @@ export default function LogManagement({ toast, ws }) {
       {subTab === 'logs' && (
         <div className="space-y-5">
 
-          {/* Generate */}
-          <Card className="p-5">
-            <h3 className="text-sm font-semibold text-slate-900 mb-4 flex items-center gap-2">
-              <Send size={15} className="text-blue-600" /> Generate Log Entry
-            </h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-              <div className="space-y-1.5">
-                <label className="text-xs font-medium text-slate-500">Level</label>
-                <select value={genForm.level} onChange={e => setGenForm({ ...genForm, level: e.target.value })}
-                  className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400">
-                  {['INFO', 'WARN', 'ERROR', 'DEBUG'].map(l => <option key={l}>{l}</option>)}
-                </select>
-              </div>
-              <div className="space-y-1.5 sm:col-span-2 lg:col-span-3">
-                <label className="text-xs font-medium text-slate-500">Message</label>
-                <div className="flex gap-2">
-                  <input value={genForm.message} onChange={e => setGenForm({ ...genForm, message: e.target.value })}
-                    placeholder="Enter log message..."
-                    className="flex-1 px-3 py-2 text-sm rounded-lg border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400"
-                    onKeyDown={e => e.key === 'Enter' && generate()}
-                  />
-                  <button onClick={generate}
-                    className="px-4 py-2 text-sm font-medium bg-slate-900 text-white rounded-lg hover:bg-slate-800 transition-colors flex items-center gap-1.5">
-                    <Send size={14} /> Send
-                  </button>
-                </div>
-              </div>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-3">
-              <div className="space-y-1.5">
-                <label className="text-xs font-medium text-slate-500">Application</label>
-                <select value={genForm.applicationId} onChange={e => setGenForm({ ...genForm, applicationId: e.target.value })}
-                  className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400">
-                  <option value="">None</option>
-                  {apps.map(a => <option key={a._id} value={a._id}>{a.app_name}</option>)}
-                </select>
-              </div>
-              <div className="space-y-1.5">
-                <label className="text-xs font-medium text-slate-500">Server</label>
-                <select value={genForm.serverId} onChange={e => setGenForm({ ...genForm, serverId: e.target.value })}
-                  className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400">
-                  <option value="">None</option>
-                  {servers.map(s => <option key={s._id} value={s._id}>{s.hostname}</option>)}
-                </select>
-              </div>
-              <div className="space-y-1.5">
-                <label className="text-xs font-medium text-slate-500">Source IP</label>
-                <input value={genForm.sourceIp} onChange={e => setGenForm({ ...genForm, sourceIp: e.target.value })}
-                  placeholder="127.0.0.1"
-                  className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400" />
-              </div>
-            </div>
-          </Card>
-
           {/* Filter */}
           <Card className="p-5">
             <h3 className="text-sm font-semibold text-slate-900 mb-4 flex items-center gap-2">
@@ -255,7 +202,7 @@ export default function LogManagement({ toast, ws }) {
               </div>
               <div className="flex items-end">
                 <button onClick={search} disabled={logsLoading}
-                  className="w-full px-4 py-2 text-sm font-medium bg-slate-900 text-white rounded-lg hover:bg-slate-800 disabled:opacity-50 transition-colors flex items-center justify-center gap-1.5">
+                  className="w-full px-4 py-2 text-sm font-medium bg-blue-600 text-white rounded-lg hover:bg-blue-700 active:bg-blue-800 disabled:opacity-50 transition-colors flex items-center justify-center gap-1.5">
                   <Search size={14} /> {logsLoading ? 'Searching…' : 'Search'}
                 </button>
               </div>
@@ -327,7 +274,7 @@ export default function LogManagement({ toast, ws }) {
               {recentLogs.length === 0 ? (
                 <div className="py-16 text-center">
                   <p className="text-sm text-slate-400">No logs in database yet.</p>
-                  <p className="text-xs text-slate-300 mt-1">Generate a log entry above or run the seed script.</p>
+                  <p className="text-xs text-slate-300 mt-1">Generate a log entry below or run the seed script.</p>
                 </div>
               ) : (
                 recentLogs
@@ -346,6 +293,61 @@ export default function LogManagement({ toast, ws }) {
               )}
             </div>
           </Card>
+
+          {/* Generate */}
+          <Card className="p-5">
+            <h3 className="text-sm font-semibold text-slate-900 mb-4 flex items-center gap-2">
+              <Send size={15} className="text-blue-600" /> {STATIC_DEMO ? 'Generate demo event' : 'Generate Log Entry'}
+            </h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <div className="space-y-1.5">
+                <label className="text-xs font-medium text-slate-500">Level</label>
+                <select value={genForm.level} onChange={e => setGenForm({ ...genForm, level: e.target.value })}
+                  className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400">
+                  {['INFO', 'WARN', 'ERROR', 'DEBUG'].map(l => <option key={l}>{l}</option>)}
+                </select>
+              </div>
+              <div className="space-y-1.5 sm:col-span-2 lg:col-span-3">
+                <label className="text-xs font-medium text-slate-500">Message</label>
+                <div className="flex gap-2">
+                  <input value={genForm.message} onChange={e => setGenForm({ ...genForm, message: e.target.value })}
+                    placeholder="Enter log message..."
+                    className="flex-1 px-3 py-2 text-sm rounded-lg border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400"
+                    onKeyDown={e => e.key === 'Enter' && generate()}
+                  />
+                  <button onClick={generate}
+                    className="px-4 py-2 text-sm font-medium bg-blue-600 text-white rounded-lg hover:bg-blue-700 active:bg-blue-800 transition-colors flex items-center gap-1.5">
+                    <Send size={14} /> Send
+                  </button>
+                </div>
+              </div>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-3">
+              <div className="space-y-1.5">
+                <label className="text-xs font-medium text-slate-500">Application</label>
+                <select value={genForm.applicationId} onChange={e => setGenForm({ ...genForm, applicationId: e.target.value })}
+                  className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400">
+                  <option value="">None</option>
+                  {apps.map(a => <option key={a._id} value={a._id}>{a.app_name}</option>)}
+                </select>
+              </div>
+              <div className="space-y-1.5">
+                <label className="text-xs font-medium text-slate-500">Server</label>
+                <select value={genForm.serverId} onChange={e => setGenForm({ ...genForm, serverId: e.target.value })}
+                  className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400">
+                  <option value="">None</option>
+                  {servers.map(s => <option key={s._id} value={s._id}>{s.hostname}</option>)}
+                </select>
+              </div>
+              <div className="space-y-1.5">
+                <label className="text-xs font-medium text-slate-500">Source IP</label>
+                <input value={genForm.sourceIp} onChange={e => setGenForm({ ...genForm, sourceIp: e.target.value })}
+                  placeholder="127.0.0.1"
+                  className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400" />
+              </div>
+            </div>
+          </Card>
+
         </div>
       )}
 
@@ -384,7 +386,7 @@ export default function LogManagement({ toast, ws }) {
                 />
               </div>
               <button onClick={() => exec()} disabled={consoleLoading || !cmd.trim()}
-                className="px-4 py-2.5 text-sm font-medium bg-slate-900 text-white rounded-lg hover:bg-slate-800 disabled:opacity-50 transition-colors flex items-center gap-1.5">
+                className="px-4 py-2.5 text-sm font-medium bg-blue-600 text-white rounded-lg hover:bg-blue-700 active:bg-blue-800 disabled:opacity-50 transition-colors flex items-center gap-1.5">
                 {consoleLoading ? <Loader2 size={14} className="animate-spin" /> : <Play size={14} />}
                 Run
               </button>

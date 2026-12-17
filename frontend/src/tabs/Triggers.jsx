@@ -59,14 +59,14 @@ const TRIGGERS = [
 export default function Triggers({ toast }) {
   const [results, setResults] = useState({})
   const [running, setRunning] = useState(null)
-  const [params,  setParams]  = useState({ hours: '48', logDays: '30', alertDays: '7' })
+  const [params,  setParams]  = useState({})
 
   const run = async (trigger) => {
     setRunning(trigger.id)
     try {
       const body = { triggerType: trigger.id }
       if (trigger.params.length) {
-        body.params = Object.fromEntries(trigger.params.map(p => [p.key, params[p.key] || p.default]))
+        body.params = Object.fromEntries(trigger.params.map(p => [p.key, params[`${trigger.id}.${p.key}`] || p.default]))
       }
       const r = await api.trigger(body)
       setResults(prev => ({ ...prev, [trigger.id]: r }))
@@ -121,8 +121,8 @@ export default function Triggers({ toast }) {
                         <label className="text-[10px] font-medium text-slate-500">{p.label}</label>
                         <input
                           type={p.type}
-                          value={params[p.key] ?? p.default}
-                          onChange={e => setParams(prev => ({ ...prev, [p.key]: e.target.value }))}
+                          value={params[`${t.id}.${p.key}`] ?? p.default}
+                          onChange={e => setParams(prev => ({ ...prev, [`${t.id}.${p.key}`]: e.target.value }))}
                           className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400"
                         />
                       </div>
@@ -142,11 +142,11 @@ export default function Triggers({ toast }) {
                 )}
               </div>
 
-              <div className="px-5 py-3 border-t border-slate-100">
+              <div className="px-5 py-3 border-t border-slate-100 flex items-center justify-end">
                 <button
                   onClick={() => run(t)}
                   disabled={isRunning}
-                  className="w-full flex items-center justify-center gap-1.5 px-4 py-2 text-sm font-medium bg-slate-900 text-white rounded-lg hover:bg-slate-800 disabled:opacity-50 transition-colors"
+                  className="flex items-center justify-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold bg-blue-600 text-white rounded-lg hover:bg-blue-700 active:bg-blue-800 disabled:opacity-50 transition-colors"
                 >
                   {isRunning ? <Loader2 size={14} className="animate-spin" /> : <Play size={14} />}
                   {isRunning ? 'Running…' : 'Execute'}

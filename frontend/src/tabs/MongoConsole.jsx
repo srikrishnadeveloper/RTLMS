@@ -84,7 +84,7 @@ export default function MongoConsole({ toast }) {
             />
           </div>
           <button onClick={() => exec()} disabled={loading || !cmd.trim()}
-            className="px-4 py-2.5 text-sm font-medium bg-slate-900 text-white rounded-lg hover:bg-slate-800 disabled:opacity-50 transition-colors flex items-center gap-1.5">
+            className="px-4 py-2.5 text-sm font-medium bg-blue-600 text-white rounded-lg hover:bg-blue-700 active:bg-blue-800 disabled:opacity-50 transition-colors flex items-center gap-1.5">
             {loading ? <Loader2 size={14} className="animate-spin" /> : <Play size={14} />}
             Run
           </button>

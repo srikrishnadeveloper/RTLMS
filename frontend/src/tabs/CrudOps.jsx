@@ -72,7 +72,7 @@ function LinkPicker({ label, items, selected, onToggle, renderItem }) {
 
 function EnvBadge({ env }) {
   const s = {
-    production:  'bg-red-50 text-red-700 border-red-200',
+    production:  'bg-blue-50 text-blue-700 border-blue-200',
     staging:     'bg-amber-50 text-amber-700 border-amber-200',
     development: 'bg-blue-50 text-blue-700 border-blue-200',
     dev:         'bg-blue-50 text-blue-700 border-blue-200',
@@ -183,7 +183,7 @@ export default function CrudOps({ toast }) {
             </div>
           </div>
           <button onClick={() => openCreate('app')}
-            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-slate-900 text-white rounded-lg hover:bg-slate-800 transition-colors">
+            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-blue-600 text-white rounded-lg hover:bg-blue-700 active:bg-blue-800 transition-colors">
             <Plus size={13} /> Add Application
           </button>
         </div>
@@ -203,7 +203,7 @@ export default function CrudOps({ toast }) {
               return (
                 <div key={a._id} className="bg-white rounded-xl border border-slate-200 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-150 flex flex-col">
                   <div className={`h-1 rounded-t-xl ${
-                    a.environment === 'production' ? 'bg-red-400' :
+                    a.environment === 'production' ? 'bg-blue-500' :
                     a.environment === 'staging'    ? 'bg-amber-400' : 'bg-blue-400'
                   }`} />
                   <div className="p-4 flex-1">
@@ -272,7 +272,7 @@ export default function CrudOps({ toast }) {
             </div>
           </div>
           <button onClick={() => openCreate('server')}
-            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-slate-900 text-white rounded-lg hover:bg-slate-800 transition-colors">
+            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-blue-600 text-white rounded-lg hover:bg-blue-700 active:bg-blue-800 transition-colors">
             <Plus size={13} /> Add Server
           </button>
         </div>
@@ -408,7 +408,7 @@ export default function CrudOps({ toast }) {
 
         <div className="flex justify-end gap-2 mt-5 pt-4 border-t border-slate-100">
           <button onClick={close} className="px-4 py-2 text-sm font-medium text-slate-600 rounded-lg border border-slate-200 hover:bg-slate-50 transition-colors">Cancel</button>
-          <button onClick={save}  className="px-4 py-2 text-sm font-medium bg-slate-900 text-white rounded-lg hover:bg-slate-800 transition-colors">
+          <button onClick={save}  className="px-4 py-2 text-sm font-medium bg-blue-600 text-white rounded-lg hover:bg-blue-700 active:bg-blue-800 transition-colors">
             {modal?.mode === 'create' ? 'Create' : 'Save Changes'}
           </button>
         </div>

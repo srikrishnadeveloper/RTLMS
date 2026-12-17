@@ -8,9 +8,9 @@ import Triggers from './tabs/Triggers'
 import Toast, { useToast } from './Toast'
 
 const TABS = [
-  { id: 'dashboard', label: 'Signal Bay', icon: LayoutDashboard },
-  { id: 'crud', label: 'Resource Map', icon: Database },
-  { id: 'logs', label: 'Logs & Console', icon: ScrollText },
+  { id: 'dashboard', label: 'Overview', icon: LayoutDashboard },
+  { id: 'crud', label: 'Resources', icon: Database },
+  { id: 'logs', label: 'Logs', icon: ScrollText },
   { id: 'operations', label: 'Runbooks', icon: Zap },
 ]
 
@@ -41,8 +41,8 @@ export default function App() {
                 <span />
               </div>
               <div className="min-w-0">
-                <div className="rtlms-brand">RT-LMS</div>
-                <div className="rtlms-brand-sub hidden sm:block">realtime incident telemetry</div>
+                <div className="rtlms-brand whitespace-nowrap">RT-LMS</div>
+                <div className="rtlms-brand-sub hidden sm:block">incident and log operations</div>
               </div>
             </div>
 
@@ -56,14 +56,14 @@ export default function App() {
                   aria-current={tab === t.id ? 'page' : undefined}
                 >
                   <t.icon size={15} />
-                  <span className="hidden lg:inline">{t.label}</span>
+                  <span className={`${tab === t.id ? 'inline' : 'hidden'} lg:inline`}>{t.label}</span>
                 </button>
               ))}
             </nav>
 
             <div className={`rtlms-connection ${ws.connected ? 'is-live' : 'is-offline'}`}>
               {ws.connected ? <Wifi size={12} /> : <WifiOff size={12} />}
-              <span>{ws.connected ? (ws.demo ? 'local demo bus' : 'live bus') : 'offline'}</span>
+              <span>{ws.connected ? (ws.demo ? 'browser-local demo' : 'live bus') : 'offline'}</span>
             </div>
           </div>
         </div>

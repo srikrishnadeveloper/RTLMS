@@ -87,11 +87,11 @@ function StatCard({ label, value, icon: Icon, color, bg }) {
   const animated = useCountUp(typeof value === 'number' ? value : null)
   const display  = typeof value === 'number' ? (animated ?? 0) : (value ?? '—')
   return (
-    <Card className="p-5 group hover:shadow-md transition-all duration-300 hover:-translate-y-0.5 cursor-default">
+    <Card className="p-4 transition-shadow duration-150 hover:shadow-sm cursor-default">
       <div className="flex items-center justify-between">
         <div>
-          <p className="text-xs font-medium text-slate-500 uppercase tracking-wider">{label}</p>
-          <p className="text-2xl font-bold text-slate-900 mt-1 tabular-nums animate-count-up">{display}</p>
+          <p className="text-xs font-medium text-slate-500">{label}</p>
+          <p className="text-xl font-semibold text-slate-900 mt-1 tabular-nums">{display}</p>
         </div>
         <div className={`w-10 h-10 rounded-lg ${bg} flex items-center justify-center transition-transform duration-300 group-hover:scale-110`}>
           <Icon size={20} className={color} />
@@ -210,7 +210,7 @@ export default function Dashboard({ ws, toast }) {
       {/* Signal strip: the live stream itself becomes the dashboard's index. */}
       <section className="rtlms-signal-strip" aria-label="Live telemetry signal strip">
         <div className="rtlms-signal-copy">
-          <span>{ws.demo ? 'browser-local demo bus' : 'live telemetry bus'}</span>
+          <span>{ws.demo ? 'event stream' : 'live telemetry stream'}</span>
           <strong>{(data?.totalLogs ?? 0).toLocaleString()} indexed events</strong>
         </div>
         <div className="rtlms-wave" aria-hidden="true">
@@ -233,12 +233,172 @@ export default function Dashboard({ ws, toast }) {
       </section>
 
       {/* Stats */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+      <div className="flex gap-3 overflow-x-auto pb-1 sm:grid sm:grid-cols-3 lg:grid-cols-5 sm:gap-4 sm:overflow-visible sm:pb-0">
         {STATS.map(s => (
-          <StatCard key={s.key} label={s.label} value={data?.[s.key]} icon={s.icon} color={s.color} bg={s.bg} />
+          <div key={s.key} className="min-w-[8.75rem] shrink-0 sm:min-w-0"><StatCard label={s.label} value={data?.[s.key]} icon={s.icon} color={s.color} bg={s.bg} /></div>
         ))}
       </div>
 
+      {/* Alerts + Live Feed */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        {/* Active Alerts */}
+        <Card className="p-5">
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="text-sm font-semibold text-slate-900 flex items-center gap-2">
+              <Zap size={14} className="text-amber-500" />
+              Active Alerts
+            </h3>
+            <div className="flex items-center gap-2">
+              <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${alerts.length > 0 ? 'bg-red-100 text-red-700' : 'bg-slate-100 text-slate-500'}`}>
+                {alerts.length} active
+              </span>
+              {alerts.length > 0 && (
+                <button
+                  onClick={() => api.acknowledgeAll().then(() => api.alerts().then(setAlerts)).catch(e => toast.add('error', e.message))}
+                  className="flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-700 hover:bg-emerald-100 transition-colors">
+                  <CheckCheck size={11} />
+                  Ack All
+                </button>
+              )}
+            </div>
+          </div>
+          <div className="space-y-2 max-h-80 overflow-y-auto pr-0.5">
+            {alerts.length === 0 ? (
+              <div className="flex flex-col items-center justify-center py-10 gap-2">
+                <Activity size={28} className="text-slate-200" />
+                <p className="text-sm text-slate-400">All systems operational</p>
+              </div>
+            ) : alerts.map((a, i) => {
+              const cfg = SEVER_CFG[a.severity] || SEVER_CFG.MEDIUM
+              const { Icon } = cfg
+              const channels = a.notification_channels || []
+              return (
+                <div key={a._id || i}
+                  className={`p-3 rounded-lg border-l-4 border border-transparent ${cfg.bg} ${cfg.bar} hover:shadow-sm transition-all duration-200`}
+                  style={{ animation: `slideIn 0.25s ease-out ${i * 50}ms both` }}>
+                  {/* Top row: icon + name + severity + actions */}
+                  <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
+                    <div className="relative mt-0.5 shrink-0 hidden sm:block">
+                      <Icon size={15} className={cfg.ic} />
+                      {cfg.pulse && (
+                        <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-red-500 animate-ping opacity-75" />
+                      )}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap mb-0.5">
+                        <span className="flex items-center gap-1.5 text-sm font-semibold text-slate-900 truncate"><Icon size={14} className={`${cfg.ic} sm:hidden`} />{a.alert_name || a.alertName}</span>
+                        <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded border shrink-0 ${
+                          a.severity === 'CRITICAL' ? 'bg-red-100 text-red-700 border-red-200' :
+                          a.severity === 'HIGH'     ? 'bg-orange-100 text-orange-700 border-orange-200' :
+                          a.severity === 'MEDIUM'   ? 'bg-amber-100 text-amber-700 border-amber-200' :
+                                                      'bg-green-100 text-green-700 border-green-200'
+                        }`}>{a.severity}</span>
+                        {a.trigger_count > 1 && (
+                          <span className="text-[10px] font-bold px-1.5 py-0.5 rounded border bg-slate-100 text-slate-600 border-slate-200 shrink-0">
+                            ×{a.trigger_count}
+                          </span>
+                        )}
+                      </div>
+                      {a.rule_name && (
+                        <p className="text-[10px] font-mono text-slate-500 mb-0.5">rule: <span className="text-slate-700">{a.rule_name}</span></p>
+                      )}
+                      {a.condition && (
+                        <p className="text-xs text-slate-500 leading-relaxed mb-1">{a.condition}</p>
+                      )}
+                      {!a.condition && a.description && (
+                        <p className="text-xs text-slate-500 leading-relaxed mb-1">{a.description}</p>
+                      )}
+                      {a.triggered_by_log && (
+                        <div className="font-mono text-[10px] bg-white/60 border border-slate-200 rounded px-2 py-1 text-slate-600 truncate mb-1">
+                          {a.triggered_by_log}
+                        </div>
+                      )}
+                      {/* Notification channels */}
+                      {channels.length > 0 && (
+                        <div className="flex flex-wrap gap-1 mb-1">
+                          {channels.map((ch, ci) => {
+                            const chName = typeof ch === 'string' ? ch : ch.type
+                            const cc = CHANNEL_CFG[chName] || { bg: 'bg-slate-50 border-slate-200 text-slate-600', Icon: Bell }
+                            const ChIcon = cc.Icon
+                            return (
+                              <span key={ci} className={`flex items-center gap-0.5 text-[9px] font-semibold px-1.5 py-0.5 rounded border ${cc.bg}`}>
+                                <ChIcon size={9} />
+                                {chName}
+                              </span>
+                            )
+                          })}
+                        </div>
+                      )}
+                      <p className="text-[10px] text-slate-400 font-mono">{timeAgo(a.last_triggered || a.created_at)}</p>
+                    </div>
+                    {/* Action buttons */}
+                    <div className="flex gap-1 shrink-0 self-end sm:ml-1 sm:self-auto">
+                      {a.status !== 'acknowledged' && (
+                        <button
+                          title="Acknowledge"
+                          onClick={() => api.acknowledgeAlert(a._id).then(() => api.alerts().then(setAlerts)).catch(e => toast.add('error', e.message))}
+                          className="flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-semibold bg-emerald-50 border border-emerald-200 text-emerald-700 hover:bg-emerald-100 transition-colors">
+                          <CheckCircle size={12} /> Ack
+                        </button>
+                      )}
+                      <button
+                        title="Dismiss"
+                        onClick={() => api.dismissAlert(a._id).then(() => api.alerts().then(setAlerts)).catch(e => toast.add('error', e.message))}
+                        className="flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-semibold text-slate-500 hover:text-red-600 hover:bg-red-50 border border-transparent hover:border-red-200 transition-colors">
+                        <X size={12} /> Dismiss
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        </Card>
+
+        {/* Live Log Feed */}
+        <Card className="p-5">
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="text-sm font-semibold text-slate-900 flex items-center gap-2">
+              <Radio size={14} className={ws.connected ? 'text-emerald-500 animate-pulse' : 'text-slate-300'} />
+              Live Log Feed
+            </h3>
+            <div className="flex items-center gap-2">
+              {ws.connected && (
+                <span className="text-[10px] font-semibold text-emerald-600 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
+                  LIVE
+                </span>
+              )}
+              <span className="text-xs text-slate-400">{recentLogs.length} entries</span>
+            </div>
+          </div>
+          <div className="space-y-1 max-h-72 overflow-y-auto pr-0.5">
+            {recentLogs.length === 0 ? (
+              <div className="flex flex-col items-center justify-center py-10 gap-2">
+                <ScrollText size={28} className="text-slate-200" />
+                <p className="text-sm text-slate-400">No logs yet</p>
+              </div>
+            ) : recentLogs.map((l, i) => {
+              const id    = l.log_id || l._id?.toString()
+              const isNew = newIds.has(id)
+              return (
+                <div key={id || i}
+                  className={`flex items-start gap-2 p-2 rounded-md border-l-4 ${LEVEL_BORDER[l.level] || 'border-l-slate-200'} bg-slate-50 hover:bg-white transition-all duration-150 ${isNew ? 'animate-slide-in' : ''}`}>
+                  <LevelBadge level={l.level} />
+                  <div className="flex-1 min-w-0">
+                    <p className="text-xs text-slate-800 truncate font-mono leading-relaxed">{l.message}</p>
+                    <div className="flex items-center gap-2 mt-0.5">
+                      <p className="text-[10px] text-slate-400 font-mono tabular-nums">{timeAgo(l.timestamp)}</p>
+                      {l.tags?.includes('simulated') && (
+                        <span className="text-[9px] font-medium text-violet-500 bg-violet-50 border border-violet-100 px-1 rounded">sim</span>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        </Card>
+      </div>
       {/* Charts */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {/* Donut */}
@@ -296,166 +456,6 @@ export default function Dashboard({ ws, toast }) {
         </Card>
       </div>
 
-      {/* Alerts + Live Feed */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        {/* Active Alerts */}
-        <Card className="p-5">
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="text-sm font-semibold text-slate-900 flex items-center gap-2">
-              <Zap size={14} className="text-amber-500" />
-              Active Alerts
-            </h3>
-            <div className="flex items-center gap-2">
-              <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${alerts.length > 0 ? 'bg-red-100 text-red-700' : 'bg-slate-100 text-slate-500'}`}>
-                {alerts.length} active
-              </span>
-              {alerts.length > 0 && (
-                <button
-                  onClick={() => api.acknowledgeAll().then(() => api.alerts().then(setAlerts)).catch(e => toast.add('error', e.message))}
-                  className="flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-700 hover:bg-emerald-100 transition-colors">
-                  <CheckCheck size={11} />
-                  Ack All
-                </button>
-              )}
-            </div>
-          </div>
-          <div className="space-y-2 max-h-80 overflow-y-auto pr-0.5">
-            {alerts.length === 0 ? (
-              <div className="flex flex-col items-center justify-center py-10 gap-2">
-                <Activity size={28} className="text-slate-200" />
-                <p className="text-sm text-slate-400">All systems operational</p>
-              </div>
-            ) : alerts.map((a, i) => {
-              const cfg = SEVER_CFG[a.severity] || SEVER_CFG.MEDIUM
-              const { Icon } = cfg
-              const channels = a.notification_channels || []
-              return (
-                <div key={a._id || i}
-                  className={`p-3 rounded-lg border-l-4 border border-transparent ${cfg.bg} ${cfg.bar} hover:shadow-sm transition-all duration-200`}
-                  style={{ animation: `slideIn 0.25s ease-out ${i * 50}ms both` }}>
-                  {/* Top row: icon + name + severity + actions */}
-                  <div className="flex items-start gap-2">
-                    <div className="relative mt-0.5 shrink-0">
-                      <Icon size={15} className={cfg.ic} />
-                      {cfg.pulse && (
-                        <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-red-500 animate-ping opacity-75" />
-                      )}
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2 flex-wrap mb-0.5">
-                        <span className="text-sm font-semibold text-slate-900 truncate">{a.alert_name || a.alertName}</span>
-                        <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded border shrink-0 ${
-                          a.severity === 'CRITICAL' ? 'bg-red-100 text-red-700 border-red-200' :
-                          a.severity === 'HIGH'     ? 'bg-orange-100 text-orange-700 border-orange-200' :
-                          a.severity === 'MEDIUM'   ? 'bg-amber-100 text-amber-700 border-amber-200' :
-                                                      'bg-green-100 text-green-700 border-green-200'
-                        }`}>{a.severity}</span>
-                        {a.trigger_count > 1 && (
-                          <span className="text-[10px] font-bold px-1.5 py-0.5 rounded border bg-slate-100 text-slate-600 border-slate-200 shrink-0">
-                            ×{a.trigger_count}
-                          </span>
-                        )}
-                      </div>
-                      {a.rule_name && (
-                        <p className="text-[10px] font-mono text-slate-500 mb-0.5">rule: <span className="text-slate-700">{a.rule_name}</span></p>
-                      )}
-                      {a.condition && (
-                        <p className="text-xs text-slate-500 leading-relaxed mb-1">{a.condition}</p>
-                      )}
-                      {!a.condition && a.description && (
-                        <p className="text-xs text-slate-500 leading-relaxed mb-1">{a.description}</p>
-                      )}
-                      {a.triggered_by_log && (
-                        <div className="font-mono text-[10px] bg-white/60 border border-slate-200 rounded px-2 py-1 text-slate-600 truncate mb-1">
-                          {a.triggered_by_log}
-                        </div>
-                      )}
-                      {/* Notification channels */}
-                      {channels.length > 0 && (
-                        <div className="flex flex-wrap gap-1 mb-1">
-                          {channels.map((ch, ci) => {
-                            const chName = typeof ch === 'string' ? ch : ch.type
-                            const cc = CHANNEL_CFG[chName] || { bg: 'bg-slate-50 border-slate-200 text-slate-600', Icon: Bell }
-                            const ChIcon = cc.Icon
-                            return (
-                              <span key={ci} className={`flex items-center gap-0.5 text-[9px] font-semibold px-1.5 py-0.5 rounded border ${cc.bg}`}>
-                                <ChIcon size={9} />
-                                {chName}
-                              </span>
-                            )
-                          })}
-                        </div>
-                      )}
-                      <p className="text-[10px] text-slate-400 font-mono">{timeAgo(a.last_triggered || a.created_at)}</p>
-                    </div>
-                    {/* Action buttons */}
-                    <div className="flex gap-1 shrink-0 ml-1">
-                      {a.status !== 'acknowledged' && (
-                        <button
-                          title="Acknowledge"
-                          onClick={() => api.acknowledgeAlert(a._id).then(() => api.alerts().then(setAlerts)).catch(e => toast.add('error', e.message))}
-                          className="p-1 rounded hover:bg-emerald-100 text-emerald-600 transition-colors">
-                          <CheckCircle size={14} />
-                        </button>
-                      )}
-                      <button
-                        title="Dismiss"
-                        onClick={() => api.dismissAlert(a._id).then(() => api.alerts().then(setAlerts)).catch(e => toast.add('error', e.message))}
-                        className="p-1 rounded hover:bg-red-100 text-red-400 hover:text-red-600 transition-colors">
-                        <X size={14} />
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              )
-            })}
-          </div>
-        </Card>
-
-        {/* Live Log Feed */}
-        <Card className="p-5">
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="text-sm font-semibold text-slate-900 flex items-center gap-2">
-              <Radio size={14} className={ws.connected ? 'text-emerald-500 animate-pulse' : 'text-slate-300'} />
-              Live Log Feed
-            </h3>
-            <div className="flex items-center gap-2">
-              {ws.connected && (
-                <span className="text-[10px] font-semibold text-emerald-600 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
-                  LIVE
-                </span>
-              )}
-              <span className="text-xs text-slate-400">{recentLogs.length} entries</span>
-            </div>
-          </div>
-          <div className="space-y-1 max-h-72 overflow-y-auto pr-0.5">
-            {recentLogs.length === 0 ? (
-              <div className="flex flex-col items-center justify-center py-10 gap-2">
-                <ScrollText size={28} className="text-slate-200" />
-                <p className="text-sm text-slate-400">No logs yet</p>
-              </div>
-            ) : recentLogs.map((l, i) => {
-              const id    = l.log_id || l._id?.toString()
-              const isNew = newIds.has(id)
-              return (
-                <div key={id || i}
-                  className={`flex items-start gap-2 p-2 rounded-md border-l-4 ${LEVEL_BORDER[l.level] || 'border-l-slate-200'} bg-slate-50 hover:bg-white transition-all duration-150 ${isNew ? 'animate-slide-in' : ''}`}>
-                  <LevelBadge level={l.level} />
-                  <div className="flex-1 min-w-0">
-                    <p className="text-xs text-slate-800 truncate font-mono leading-relaxed">{l.message}</p>
-                    <div className="flex items-center gap-2 mt-0.5">
-                      <p className="text-[10px] text-slate-400 font-mono tabular-nums">{timeAgo(l.timestamp)}</p>
-                      {l.tags?.includes('simulated') && (
-                        <span className="text-[9px] font-medium text-violet-500 bg-violet-50 border border-violet-100 px-1 rounded">sim</span>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              )
-            })}
-          </div>
-        </Card>
-      </div>
     </div>
   )
 }
