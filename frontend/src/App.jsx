@@ -52,6 +52,7 @@ export default function App() {
                   key={t.id}
                   onClick={() => setTab(t.id)}
                   className={`rtlms-nav-button ${tab === t.id ? 'is-active' : ''}`}
+                  aria-label={t.label}
                   aria-current={tab === t.id ? 'page' : undefined}
                 >
                   <t.icon size={15} />
