@@ -11,6 +11,10 @@ RT-LMS is a full-stack operations dashboard for collecting, streaming, searching
 - A constrained read-only browser MongoDB console for `log_entries`, `applications`, `servers` and `alerts`
 - Operations runbooks for error-hotspot aggregation, cascade status sync, service-health reports and retention cleanup
 
+## Signal-bay interface
+
+The active dashboard now uses an operations-cockpit visual system instead of a generic light SaaS template: a dark telemetry grid, IBM Plex Sans/Mono typography, severity-colored instrument surfaces, and a live waveform strip that turns the current log stream itself into the dashboard index. The redesign preserves the existing dashboard, resource CRUD, log generation/filtering, MongoDB console, operations runbooks and WebSocket update flows.
+
 ## Active architecture
 
 ```text
@@ -32,6 +36,8 @@ docker run -d --name rtlms-mongo -p 28000:27017 mongo:7
 # Backend API + WebSocket server
 cd backend
 npm install
+# optional after seeding demo resources: create realistic app ↔ server links
+MONGO_URI=mongodb://localhost:28000 node link-demo-topology.js
 PORT=5303 MONGO_URI=mongodb://localhost:28000 npm start
 
 # Frontend production build, served by the backend

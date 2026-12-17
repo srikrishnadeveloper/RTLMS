@@ -199,9 +199,39 @@ export default function Dashboard({ ws, toast }) {
   const pieData = levels.map(l => ({ name: l._id, value: l.count }))
   const barData = perf.filter(p => p.totalLogs > 0).sort((a, b) => b.errorRate - a.errorRate).slice(0, 8)
   const avgErr  = barData.length ? Math.round(barData.reduce((s, d) => s + d.errorRate, 0) / barData.length * 10) / 10 : 0
+  const stream = recentLogs.slice(0, 64)
+  const streamCounts = stream.reduce((acc, log) => {
+    acc[log.level] = (acc[log.level] || 0) + 1
+    return acc
+  }, {})
 
   return (
     <div className="space-y-6">
+      {/* Signal strip: the live stream itself becomes the dashboard's index. */}
+      <section className="rtlms-signal-strip" aria-label="Live telemetry signal strip">
+        <div className="rtlms-signal-copy">
+          <span>live telemetry bus</span>
+          <strong>{(data?.totalLogs ?? 0).toLocaleString()} indexed events</strong>
+        </div>
+        <div className="rtlms-wave" aria-hidden="true">
+          {stream.map((log, index) => (
+            <i
+              key={log.log_id || log._id || index}
+              className={`level-${String(log.level || 'INFO').toLowerCase()}`}
+              style={{ height: `${34 + ((index * 17) % 42)}%` }}
+            />
+          ))}
+          {stream.length === 0 && <em>awaiting stream</em>}
+        </div>
+        <div className="rtlms-signal-scale">
+          {['ERROR', 'WARN', 'INFO', 'DEBUG'].map(level => (
+            <span key={level} className={`scale-${level.toLowerCase()}`}>
+              <b>{streamCounts[level] || 0}</b>{level}
+            </span>
+          ))}
+        </div>
+      </section>
+
       {/* Stats */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
         {STATS.map(s => (

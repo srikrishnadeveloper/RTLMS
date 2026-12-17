@@ -8,10 +8,10 @@ import Triggers from './tabs/Triggers'
 import Toast, { useToast } from './Toast'
 
 const TABS = [
-  { id: 'dashboard', label: 'Dashboard',        icon: LayoutDashboard },
-  { id: 'crud',      label: 'Resources',         icon: Database },
-  { id: 'logs',      label: 'Logs & Console',    icon: ScrollText },
-  { id: 'operations', label: 'Operations',        icon: Zap },
+  { id: 'dashboard', label: 'Signal Bay', icon: LayoutDashboard },
+  { id: 'crud', label: 'Resource Map', icon: Database },
+  { id: 'logs', label: 'Logs & Console', icon: ScrollText },
+  { id: 'operations', label: 'Runbooks', icon: Zap },
 ]
 
 export default function App() {
@@ -30,51 +30,44 @@ export default function App() {
   }, [tab, ws, toast])
 
   return (
-    <div className="min-h-screen bg-slate-50">
-      {/* Header */}
-      <header className="sticky top-0 z-50 bg-white border-b border-slate-200 shadow-sm">
+    <div className="rtlms-shell min-h-screen">
+      <header className="rtlms-topline sticky top-0 z-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6">
-          <div className="flex items-center justify-between h-14">
-            {/* Brand */}
-            <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-lg bg-linear-to-br from-blue-600 to-indigo-600 flex items-center justify-center shrink-0">
-                <LayoutDashboard size={16} className="text-white" />
+          <div className="flex items-center justify-between gap-3 h-16">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="rtlms-brand-mark" aria-hidden="true">
+                <span />
+                <span />
+                <span />
               </div>
-              <span className="text-base font-bold text-slate-900 tracking-tight">RT-LMS</span>
+              <div className="min-w-0">
+                <div className="rtlms-brand">RT-LMS</div>
+                <div className="rtlms-brand-sub hidden sm:block">realtime incident telemetry</div>
+              </div>
             </div>
 
-            {/* Nav */}
-            <nav className="flex items-center gap-0.5">
+            <nav className="rtlms-nav" aria-label="Operations sections">
               {TABS.map(t => (
                 <button
                   key={t.id}
                   onClick={() => setTab(t.id)}
-                  className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-sm font-medium transition-all duration-150 ${
-                    tab === t.id
-                      ? 'bg-slate-900 text-white shadow-sm'
-                      : 'text-slate-500 hover:text-slate-900 hover:bg-slate-100'
-                  }`}
+                  className={`rtlms-nav-button ${tab === t.id ? 'is-active' : ''}`}
+                  aria-current={tab === t.id ? 'page' : undefined}
                 >
                   <t.icon size={15} />
-                  <span className="hidden md:inline">{t.label}</span>
+                  <span className="hidden lg:inline">{t.label}</span>
                 </button>
               ))}
             </nav>
 
-            {/* Connection */}
-            <div className={`flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full ${
-              ws.connected
-                ? 'bg-emerald-50 text-emerald-700'
-                : 'bg-red-50 text-red-600'
-            }`}>
+            <div className={`rtlms-connection ${ws.connected ? 'is-live' : 'is-offline'}`}>
               {ws.connected ? <Wifi size={12} /> : <WifiOff size={12} />}
-              {ws.connected ? 'Live' : 'Offline'}
+              <span>{ws.connected ? 'live bus' : 'offline'}</span>
             </div>
           </div>
         </div>
       </header>
 
-      {/* Content */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6">
         {renderTab()}
       </main>

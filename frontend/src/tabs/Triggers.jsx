@@ -82,8 +82,8 @@ export default function Triggers({ toast }) {
   return (
     <div className="space-y-4">
       <div className="mb-2">
-        <h2 className="text-lg font-semibold text-slate-900">Triggers</h2>
-        <p className="text-sm text-slate-500">Powerful MongoDB operations — aggregation pipelines, bulk writes, and cross-collection procedures.</p>
+        <h2 className="text-lg font-semibold text-slate-900">Operations runbooks</h2>
+        <p className="text-sm text-slate-500">Evidence-producing MongoDB procedures — aggregation pipelines, bulk writes, retention cleanup and cross-collection sync.</p>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
