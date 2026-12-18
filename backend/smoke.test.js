@@ -108,8 +108,10 @@ test('mongodb console: collection allowlist enforced', async () => {
     body: JSON.stringify({ command: 'db.users.find()' }),
   });
   const body = await r.json();
-  // Non-allowlisted collections return empty — never data.
-  assert.deepEqual(body.result, []);
+  // Non-allowlisted collections get an explicit refusal naming the constraint —
+  // never data, and never a silent empty that masquerades as an empty collection.
+  assert.ok(body.error && /not queryable/.test(body.error), `expected explicit refusal, got: ${JSON.stringify(body).slice(0, 120)}`);
+  assert.equal(body.result, undefined, 'refusal must not carry a result payload');
 });
 
 test('mongodb console: allowlisted find returns bounded data', async () => {
