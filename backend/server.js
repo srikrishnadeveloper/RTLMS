@@ -238,8 +238,8 @@ app.post('/api/logs/generate', async (req, res) => {
       level: req.body.level || 'INFO',
       message: req.body.message || '',
       source_ip: req.body.sourceIp || '127.0.0.1',
-      application_id: req.body.applicationId || null,
-      server_id: req.body.serverId || null,
+      application_id: (req.body.applicationId && ObjectId.isValid(req.body.applicationId) && req.body.applicationId.length === 24) ? new ObjectId(req.body.applicationId) : (req.body.applicationId || null),
+      server_id: (req.body.serverId && ObjectId.isValid(req.body.serverId) && req.body.serverId.length === 24) ? new ObjectId(req.body.serverId) : (req.body.serverId || null),
       stack_trace: req.body.stackTrace || null,
       tags: req.body.tags || [],
       metadata: req.body.metadata || {}

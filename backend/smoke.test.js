@@ -172,3 +172,33 @@ test('triggers: retention_cleanup reports a structured summary', async () => {
   assert.ok(typeof body.affected === 'number');
   assert.ok(body.data && 'debugLogsRemoved' in body.data, 'summary missing data detail');
 });
+
+test('logs: manual generation stores application_id/server_id as ObjectId (type consistency regression pin)', async () => {
+  // 2026-12-19 finding: UI-generated logs historically stored application_id/server_id
+  // as STRINGS while seed/ticker logs use ObjectId — the same logical entity then
+  // grouped twice in raw aggregations. Writes are now normalized to ObjectId.
+  // JSON API responses serialize ObjectId to string, so verification must go direct
+  // to the database — anything less would be vacuous.
+  const apps = await (await fetch(`${BASE}/api/applications`)).json();
+  const app = apps[0];
+  const appId = String(app._id);
+  const marker = 'type-pin-' + Date.now();
+  const r = await fetch(`${BASE}/api/logs/generate`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ level: 'INFO', message: marker, applicationId: appId, serverId: null, sourceIp: '127.0.0.1' }),
+  });
+  assert.equal(r.status, 200);
+  const { MongoClient, ObjectId: ObjId } = await import('mongodb');
+  const mc = new MongoClient(process.env.MONGO_URI || 'mongodb://localhost:28000');
+  await mc.connect();
+  try {
+    const doc = await mc.db('rtlms').collection('log_entries').findOne({ message: marker });
+    assert.ok(doc, 'inserted log not found in db');
+    assert.ok(doc.application_id instanceof ObjId,
+      `application_id stored as ${typeof doc.application_id} — regression to string typing`);
+    assert.equal(String(doc.application_id), appId, 'application_id value mismatch');
+  } finally {
+    await mc.close();
+  }
+});
