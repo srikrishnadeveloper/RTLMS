@@ -76,7 +76,7 @@ app.post('/api/applications', async (req, res) => {
   try {
     const doc = { ...req.body, created_at: req.body.created_at || new Date().toISOString() };
     const result = await col('applications').insertOne(doc);
-    res.json({ ...doc, _id: result.insertedId });
+    res.status(201).json({ ...doc, _id: result.insertedId });
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
@@ -112,7 +112,7 @@ app.post('/api/servers', async (req, res) => {
   try {
     const doc = { ...req.body };
     const result = await col('servers').insertOne(doc);
-    res.json({ ...doc, _id: result.insertedId });
+    res.status(201).json({ ...doc, _id: result.insertedId });
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 

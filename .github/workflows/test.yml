@@ -1,0 +1,48 @@
+# RTLMS continuous verification: backend smoke tests against a real MongoDB
+# (service container) plus the frontend production build.
+name: test
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+jobs:
+  backend-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    services:
+      mongo:
+        image: mongo:7
+        ports:
+          - 28000:27017
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Install backend dependencies
+        working-directory: backend
+        run: npm install
+      - name: Backend smoke tests
+        working-directory: backend
+        run: npm test
+        env:
+          MONGO_URI: mongodb://localhost:28000
+
+  frontend-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm install
+      - name: Frontend production build
+        working-directory: frontend
+        run: npm run build

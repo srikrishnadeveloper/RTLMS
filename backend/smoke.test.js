@@ -1,0 +1,134 @@
+// RTLMS smoke tests — the project's first automated verification.
+// Boots the real server against a real MongoDB and exercises the API surface
+// end-to-end: dashboard shape, application CRUD roundtrip, and the browser
+// MongoDB console's read-only/allowlist security boundaries.
+//
+// Requires: a MongoDB reachable at MONGO_URI (default mongodb://localhost:28000).
+// Run: npm test
+
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { spawn } from 'child_process';
+
+const PORT = 8199;
+const BASE = `http://localhost:${PORT}`;
+let server;
+let serverLog = '';
+
+before(async () => {
+  server = spawn('node', ['server.js'], {
+    env: { ...process.env, PORT: String(PORT) },
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  server.stdout.on('data', d => { serverLog += d; });
+  server.stderr.on('data', d => { serverLog += d; });
+  // Wait for the server to accept connections — bounded, so a boot failure
+  // surfaces as a test failure rather than a hang.
+  const deadline = Date.now() + 10000;
+  for (;;) {
+    try {
+      await fetch(`${BASE}/api/dashboard/overview`);
+      return;
+    } catch {
+      if (Date.now() > deadline) {
+        throw new Error(`server never became ready. Output:\n${serverLog.slice(0, 500)}`);
+      }
+      await new Promise(r => setTimeout(r, 250));
+    }
+  }
+});
+
+after(() => { server?.kill(); });
+
+test('dashboard overview has the expected operational shape', async () => {
+  const r = await fetch(`${BASE}/api/dashboard/overview`);
+  assert.equal(r.status, 200);
+  const body = await r.json();
+  for (const key of ['applications', 'servers', 'totalLogs', 'activeAlerts']) {
+    assert.ok(key in body, `overview missing ${key}`);
+  }
+  assert.ok(typeof body.totalLogs === 'number');
+});
+
+test('application CRUD roundtrip', async () => {
+  const create = await fetch(`${BASE}/api/applications`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name: 'smoke-test-app', status: 'healthy', description: 'temp' }),
+  });
+  assert.equal(create.status, 201);
+  const created = await create.json();
+  const id = created._id || created.id;
+  assert.ok(id, `no id in create response: ${JSON.stringify(created).slice(0, 120)}`);
+
+  const list = await fetch(`${BASE}/api/applications`);
+  const apps = await list.json();
+  assert.ok(apps.some(a => (a._id || a.id) === id || a.name === 'smoke-test-app'),
+    'created application not visible in list');
+
+  const update = await fetch(`${BASE}/api/applications/${id}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ status: 'degraded' }),
+  });
+  assert.ok([200, 204].includes(update.status), `update status ${update.status}`);
+
+  const del = await fetch(`${BASE}/api/applications/${id}`, { method: 'DELETE' });
+  assert.ok([200, 204].includes(del.status), `delete status ${del.status}`);
+
+  const after = await fetch(`${BASE}/api/applications`);
+  const remaining = await after.json();
+  assert.ok(!remaining.some(a => (a._id || a.id) === id), 'application still present after delete');
+});
+
+test('mongodb console: read-only boundary — write commands rejected', async () => {
+  for (const cmd of [
+    'db.log_entries.insertOne({x:1})',
+    'db.log_entries.deleteMany({})',
+    'db.applications.drop()',
+    'db.log_entries.updateOne({},{$set:{x:1}})',
+  ]) {
+    const r = await fetch(`${BASE}/api/mongodb/execute`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ command: cmd }),
+    });
+    const body = await r.json();
+    assert.ok(body.error || (Array.isArray(body.result) && body.result.length >= 0),
+      `write command "${cmd}" did not surface an error`);
+    // A write command must never return a result object containing data it wrote.
+    assert.ok(body.error, `SECURITY: write command "${cmd}" was not rejected — got ${JSON.stringify(body).slice(0, 100)}`);
+  }
+});
+
+test('mongodb console: collection allowlist enforced', async () => {
+  const r = await fetch(`${BASE}/api/mongodb/execute`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ command: 'db.users.find()' }),
+  });
+  const body = await r.json();
+  // Non-allowlisted collections return empty — never data.
+  assert.deepEqual(body.result, []);
+});
+
+test('mongodb console: allowlisted find returns bounded data', async () => {
+  const r = await fetch(`${BASE}/api/mongodb/execute`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ command: 'db.log_entries.find()' }),
+  });
+  const body = await r.json();
+  assert.ok(Array.isArray(body.result), 'find did not return an array');
+  assert.ok(body.result.length <= 20, 'find exceeded its 20-document cap');
+});
+
+test('log filter endpoint accepts level filter', async () => {
+  const r = await fetch(`${BASE}/api/logs/filter?level=ERROR`);
+  assert.equal(r.status, 200);
+  const body = await r.json();
+  const entries = Array.isArray(body) ? body : body.logs || body.results || [];
+  for (const entry of entries.slice(0, 10)) {
+    if (entry.level) assert.equal(entry.level, 'ERROR', 'filter leaked a non-ERROR entry');
+  }
+});
