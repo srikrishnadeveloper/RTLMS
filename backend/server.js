@@ -661,7 +661,7 @@ function buildTickerMessage(level, appName, hostname) {
     () => `GraphQL ${rand(GQL)}(id=u_${hexId()}) resolved — ${randInt(3,18)} fields, depth ${randInt(1,5)} — ${randMs(5,80)}`,
     () => `Span trace_id=${hexId()}${hexId()} completed — ${randInt(2,8)} child spans — total ${randMs(40,350)} [${appName}]`,
     () => `Outgoing webhook to ${rand(['Slack','PagerDuty','Datadog','OpsGenie','Segment','Amplitude'])} delivered — HTTP 200 — ${randMs(80,400)}`,
-    () => `S3 upload: ${rand(['logs','backups','exports','assets','ml-models','reports'])}/$(new Date().toISOString().slice(0,10))/${hexId()}.gz — ${(Math.random()*50+0.5).toFixed(1)}MB in ${(Math.random()*5+0.3).toFixed(1)}s`,
+    () => `S3 upload: ${rand(['logs','backups','exports','assets','ml-models','reports'])}/${new Date().toISOString().slice(0,10)}/${hexId()}.gz — ${(Math.random()*50+0.5).toFixed(1)}MB in ${(Math.random()*5+0.3).toFixed(1)}s`,
     // Config / Feature Flags
     () => `Config reloaded: ${randInt(1,8)} flag(s) updated — deployment_id=${hexId()} — flag '${rand(FLAGS)}' is now ${rand(['enabled','disabled'])}`,
     () => `A/B test '${rand(FLAGS)}' assigned: user_id=u_${hexId()} → variant=${rand(['control','treatment_a','treatment_b'])}`,

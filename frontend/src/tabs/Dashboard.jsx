@@ -190,6 +190,18 @@ export default function Dashboard({ ws, toast }) {
         if (newOnes.length) {
           setNewIds(new Set(newOnes.map(l => l.log_id || l._id?.toString())))
           setTimeout(() => setNewIds(new Set()), 900)
+          // Keep the level-distribution donut live: counts are totals, so each
+          // streamed log increments its level. Without this the chart only ever
+          // reflected the initial mount fetch while the stream ran.
+          setLevels(prevLevels => {
+            const next = prevLevels.map(l => ({ ...l }))
+            for (const log of newOnes) {
+              const row = next.find(l => l._id === log.level)
+              if (row) row.count += 1
+              else next.push({ _id: log.level, count: 1 })
+            }
+            return next
+          })
         }
         return [...newOnes, ...prev].slice(0, 50)
       })

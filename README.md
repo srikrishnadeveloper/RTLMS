@@ -13,7 +13,7 @@ RT-LMS is a full-stack operations dashboard for collecting, streaming, searching
 
 ## Signal-bay interface
 
-The active dashboard now uses an operations-cockpit visual system instead of a generic light SaaS template: a dark telemetry grid, IBM Plex Sans/Mono typography, severity-colored instrument surfaces, and a live waveform strip that turns the current log stream itself into the dashboard index. The redesign preserves the existing dashboard, resource CRUD, log generation/filtering, MongoDB console, operations runbooks and WebSocket update flows.
+The active dashboard uses a light operations-workspace visual system instead of a generic SaaS template: IBM Plex Sans/Mono typography, severity-colored instrument surfaces, and a live waveform strip that turns the current log stream itself into the dashboard index. The redesign preserves the existing dashboard, resource CRUD, log generation/filtering, MongoDB console, operations runbooks and WebSocket update flows.
 
 ## Active architecture
 
