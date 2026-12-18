@@ -132,3 +132,43 @@ test('log filter endpoint accepts level filter', async () => {
     if (entry.level) assert.equal(entry.level, 'ERROR', 'filter leaked a non-ERROR entry');
   }
 });
+
+test('triggers: error_hotspot_analysis returns operational shape', async () => {
+  const r = await fetch(`${BASE}/api/triggers/execute`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ triggerType: 'error_hotspot_analysis', params: { hours: 48 } }),
+  });
+  assert.equal(r.status, 200);
+  const body = await r.json();
+  assert.equal(body.success, true);
+  assert.ok(typeof body.message === 'string' && body.message.length > 0);
+  assert.ok(Array.isArray(body.data), 'hotspot data missing');
+  for (const h of body.data.slice(0, 3)) {
+    assert.ok('application' in h && 'server' in h && 'errorCount' in h,
+      `hotspot missing keys: ${Object.keys(h)}`);
+  }
+});
+
+test('triggers: unknown type is refused, not silent', async () => {
+  const r = await fetch(`${BASE}/api/triggers/execute`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ triggerType: 'drop_everything' }),
+  });
+  const body = await r.json();
+  assert.equal(body.success, false);
+  assert.match(body.message, /unknown trigger/i);
+});
+
+test('triggers: retention_cleanup reports a structured summary', async () => {
+  const r = await fetch(`${BASE}/api/triggers/execute`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ triggerType: 'data_retention_cleanup', params: {} }),
+  });
+  const body = await r.json();
+  assert.equal(body.success, true);
+  assert.ok(typeof body.affected === 'number');
+  assert.ok(body.data && 'debugLogsRemoved' in body.data, 'summary missing data detail');
+});
