@@ -164,12 +164,18 @@ export default function Dashboard({ ws, toast }) {
   const [newIds,     setNewIds]     = useState(new Set())
   const [perf,       setPerf]       = useState([])
   const prevTopRef = useRef(null)
+  // Exact-once streaming bookkeeping: ids of every log already counted in the
+  // level donut. React StrictMode double-invokes state updaters in dev, so
+  // increments must NOT live inside a setState updater — dedupe here in the
+  // effect body (runs once per ws batch) and call setLevels purely.
+  const seenLogIdsRef = useRef(new Set())
 
   useEffect(() => {
     Promise.all([
       api.dashboard(), api.logsByLevel(), api.alerts(), api.recentLogs(20), api.performance()
     ]).then(([d, l, a, rl, p]) => {
       setData(d); setLevels(l); setAlerts(a); setRecentLogs(rl); setPerf(p)
+      for (const log of rl) seenLogIdsRef.current.add(log.log_id || log._id?.toString())
     }).catch(e => toast.add('error', e.message))
   }, [])
 
@@ -184,27 +190,28 @@ export default function Dashboard({ ws, toast }) {
     const topId = ws.logs[0]?.log_id || ws.logs[0]?._id?.toString()
     if (topId && topId !== prevTopRef.current) {
       prevTopRef.current = topId
-      setRecentLogs(prev => {
-        const existingIds = new Set(prev.map(l => l.log_id || l._id?.toString()))
-        const newOnes = ws.logs.filter(l => !existingIds.has(l.log_id || l._id?.toString()))
-        if (newOnes.length) {
-          setNewIds(new Set(newOnes.map(l => l.log_id || l._id?.toString())))
-          setTimeout(() => setNewIds(new Set()), 900)
-          // Keep the level-distribution donut live: counts are totals, so each
-          // streamed log increments its level. Without this the chart only ever
-          // reflected the initial mount fetch while the stream ran.
-          setLevels(prevLevels => {
-            const next = prevLevels.map(l => ({ ...l }))
-            for (const log of newOnes) {
-              const row = next.find(l => l._id === log.level)
-              if (row) row.count += 1
-              else next.push({ _id: log.level, count: 1 })
-            }
-            return next
-          })
-        }
-        return [...newOnes, ...prev].slice(0, 50)
+      const fresh = ws.logs.filter(l => {
+        const id = l.log_id || l._id?.toString()
+        if (seenLogIdsRef.current.has(id)) return false
+        seenLogIdsRef.current.add(id)
+        return true
       })
+      if (fresh.length) {
+        setNewIds(new Set(fresh.map(l => l.log_id || l._id?.toString())))
+        setTimeout(() => setNewIds(new Set()), 900)
+        // Keep the level-distribution donut live: counts are totals, so each
+        // streamed log increments its level exactly once.
+        setLevels(prevLevels => {
+          const next = prevLevels.map(l => ({ ...l }))
+          for (const log of fresh) {
+            const row = next.find(l => l._id === log.level)
+            if (row) row.count += 1
+            else next.push({ _id: log.level, count: 1 })
+          }
+          return next
+        })
+        setRecentLogs(prev => [...fresh, ...prev].slice(0, 50))
+      }
     }
   }, [ws.logs])
 
