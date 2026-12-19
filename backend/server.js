@@ -246,10 +246,21 @@ app.post('/api/logs/generate', async (req, res) => {
     if (!req.body.message || !req.body.message.trim()) {
       return res.status(400).json({ error: 'Message is required' });
     }
+    // Level is an aggregation key across the whole dashboard (by-level counts,
+    // filters, threshold rules). Accepting arbitrary strings here silently
+    // polluted every one of those views — restrict to the known taxonomy.
+    const VALID_LEVELS = ['DEBUG', 'INFO', 'WARN', 'ERROR', 'CRITICAL'];
+    const level = (req.body.level || 'INFO').toUpperCase();
+    if (!VALID_LEVELS.includes(level)) {
+      return res.status(400).json({ error: `Invalid level; must be one of ${VALID_LEVELS.join(', ')}` });
+    }
+    if (req.body.message.length > 4000) {
+      return res.status(400).json({ error: 'Message too long (max 4000 chars)' });
+    }
     const doc = {
       log_id: 'LOG-' + hexId(),
       timestamp: new Date(),
-      level: req.body.level || 'INFO',
+      level,
       message: req.body.message || '',
       source_ip: req.body.sourceIp || '127.0.0.1',
       application_id: (req.body.applicationId && ObjectId.isValid(req.body.applicationId) && req.body.applicationId.length === 24) ? new ObjectId(req.body.applicationId) : (req.body.applicationId || null),

@@ -225,3 +225,29 @@ test('logs: manual generation stores application_id/server_id as ObjectId (type 
     await mc.close();
   }
 });
+
+test('logs: manual generation rejects invalid levels and oversized messages', async () => {
+  // Level is an aggregation key across by-level counts, filters and threshold
+  // rules — arbitrary strings silently polluted every one of those views.
+  const bad = await fetch(`${BASE}/api/logs/generate`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ message: 'pin-test', level: 'NONSENSE' }),
+  });
+  assert.equal(bad.status, 400);
+  const huge = await fetch(`${BASE}/api/logs/generate`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ message: 'x'.repeat(4001) }),
+  });
+  assert.equal(huge.status, 400);
+  // The valid taxonomy still works — case-normalized.
+  const good = await fetch(`${BASE}/api/logs/generate`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ message: 'pin-valid-' + Date.now(), level: 'warn' }),
+  });
+  assert.equal(good.status, 200);
+  const body = await good.json();
+  assert.equal(body.log.level, 'WARN');
+});
