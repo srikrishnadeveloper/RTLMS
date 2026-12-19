@@ -215,7 +215,11 @@ export default function LogManagement({ toast, ws }) {
               <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
                 <h3 className="text-sm font-semibold text-slate-900">Search Results</h3>
                 <div className="flex items-center gap-3">
-                  <span className="text-xs text-slate-400">{filterResults.length} logs</span>
+                  <span className="text-xs text-slate-400">
+                    {filterResults.length >= 100
+                      ? `${filterResults.length} shown — results are capped at 100; refine filters to narrow`
+                      : `${filterResults.length} logs`}
+                  </span>
                   <button onClick={clearSearch} className="text-xs text-slate-400 hover:text-slate-700 transition-colors">✕ Clear</button>
                 </div>
               </div>
