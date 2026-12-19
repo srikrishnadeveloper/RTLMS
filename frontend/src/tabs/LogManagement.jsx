@@ -176,13 +176,13 @@ export default function LogManagement({ toast, ws }) {
 
           {/* Filter */}
           <Card className="p-5">
-            <h3 className="text-sm font-semibold text-slate-900 mb-4 flex items-center gap-2">
+            <h2 className="text-sm font-semibold text-slate-900 mb-4 flex items-center gap-2">
               <Filter size={15} className="text-violet-600" /> Filter Logs
-            </h3>
+            </h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
               <div className="space-y-1.5">
                 <label className="text-xs font-medium text-slate-600">Level</label>
-                <select value={filterForm.level} onChange={e => setFilterForm({ ...filterForm, level: e.target.value })}
+                <select aria-label="Filter by level" value={filterForm.level} onChange={e => setFilterForm({ ...filterForm, level: e.target.value })}
                   className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400">
                   <option value="">All</option>
                   {['ERROR', 'WARN', 'INFO', 'DEBUG'].map(l => <option key={l}>{l}</option>)}
@@ -190,7 +190,7 @@ export default function LogManagement({ toast, ws }) {
               </div>
               <div className="space-y-1.5">
                 <label className="text-xs font-medium text-slate-600">Application</label>
-                <select value={filterForm.application} onChange={e => setFilterForm({ ...filterForm, application: e.target.value })}
+                <select aria-label="Filter by application" value={filterForm.application} onChange={e => setFilterForm({ ...filterForm, application: e.target.value })}
                   className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400">
                   <option value="">All Apps</option>
                   {apps.map(a => <option key={a._id} value={a._id}>{a.app_name}</option>)}
@@ -198,7 +198,7 @@ export default function LogManagement({ toast, ws }) {
               </div>
               <div className="space-y-1.5">
                 <label className="text-xs font-medium text-slate-600">Search</label>
-                <input value={filterForm.search} onChange={e => setFilterForm({ ...filterForm, search: e.target.value })}
+                <input aria-label="Search logs" value={filterForm.search} onChange={e => setFilterForm({ ...filterForm, search: e.target.value })}
                   placeholder="Search message..."
                   className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400"
                   onKeyDown={e => e.key === 'Enter' && search()} />
@@ -216,7 +216,7 @@ export default function LogManagement({ toast, ws }) {
           {filterResults !== null && (
             <Card>
               <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
-                <h3 className="text-sm font-semibold text-slate-900">Search Results</h3>
+                <h2 className="text-sm font-semibold text-slate-900">Search Results</h2>
                 <div className="flex items-center gap-3">
                   <span className="text-xs text-slate-500">
                     {filterResults.length >= 100
@@ -241,10 +241,10 @@ export default function LogManagement({ toast, ws }) {
           {/* Recent Logs from MongoDB */}
           <Card>
             <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
-              <h3 className="text-sm font-semibold text-slate-900 flex items-center gap-2">
+              <h2 className="text-sm font-semibold text-slate-900 flex items-center gap-2">
                 <Radio size={14} className={ws?.connected ? 'text-emerald-500 animate-pulse' : 'text-slate-300'} />
                 Logs from MongoDB
-              </h3>
+              </h2>
               <div className="flex items-center gap-2.5">
                 {/* Level summary */}
                 {['ERROR','WARN','INFO','DEBUG'].map(lv => levelCounts[lv] ? (
@@ -281,7 +281,7 @@ export default function LogManagement({ toast, ws }) {
               {recentLogs.length === 0 ? (
                 <div className="py-16 text-center">
                   <p className="text-sm text-slate-500">No logs in database yet.</p>
-                  <p className="text-xs text-slate-300 mt-1">Generate a log entry below or run the seed script.</p>
+                  <p className="text-xs text-slate-500 mt-1">Generate a log entry below or run the seed script.</p>
                 </div>
               ) : (
                 recentLogs
@@ -303,13 +303,13 @@ export default function LogManagement({ toast, ws }) {
 
           {/* Generate */}
           <Card className="p-5">
-            <h3 className="text-sm font-semibold text-slate-900 mb-4 flex items-center gap-2">
+            <h2 className="text-sm font-semibold text-slate-900 mb-4 flex items-center gap-2">
               <Send size={15} className="text-blue-600" /> {STATIC_DEMO ? 'Generate demo event' : 'Generate Log Entry'}
-            </h3>
+            </h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
               <div className="space-y-1.5">
                 <label className="text-xs font-medium text-slate-600">Level</label>
-                <select value={genForm.level} onChange={e => setGenForm({ ...genForm, level: e.target.value })}
+                <select aria-label="Generated log level" value={genForm.level} onChange={e => setGenForm({ ...genForm, level: e.target.value })}
                   className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400">
                   {['INFO', 'WARN', 'ERROR', 'DEBUG'].map(l => <option key={l}>{l}</option>)}
                 </select>
@@ -317,7 +317,7 @@ export default function LogManagement({ toast, ws }) {
               <div className="space-y-1.5 sm:col-span-2 lg:col-span-3">
                 <label className="text-xs font-medium text-slate-600">Message</label>
                 <div className="flex gap-2">
-                  <input value={genForm.message} onChange={e => setGenForm({ ...genForm, message: e.target.value })}
+                  <input aria-label="Log message" value={genForm.message} onChange={e => setGenForm({ ...genForm, message: e.target.value })}
                     placeholder="Enter log message..."
                     className="flex-1 px-3 py-2 text-sm rounded-lg border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400"
                     onKeyDown={e => e.key === 'Enter' && generate()}
@@ -332,7 +332,7 @@ export default function LogManagement({ toast, ws }) {
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-3">
               <div className="space-y-1.5">
                 <label className="text-xs font-medium text-slate-600">Application</label>
-                <select value={genForm.applicationId} onChange={e => setGenForm({ ...genForm, applicationId: e.target.value })}
+                <select aria-label="Application for generated log" value={genForm.applicationId} onChange={e => setGenForm({ ...genForm, applicationId: e.target.value })}
                   className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400">
                   <option value="">None</option>
                   {apps.map(a => <option key={a._id} value={a._id}>{a.app_name}</option>)}
@@ -340,7 +340,7 @@ export default function LogManagement({ toast, ws }) {
               </div>
               <div className="space-y-1.5">
                 <label className="text-xs font-medium text-slate-600">Server</label>
-                <select value={genForm.serverId} onChange={e => setGenForm({ ...genForm, serverId: e.target.value })}
+                <select aria-label="Server for generated log" value={genForm.serverId} onChange={e => setGenForm({ ...genForm, serverId: e.target.value })}
                   className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400">
                   <option value="">None</option>
                   {servers.map(s => <option key={s._id} value={s._id}>{s.hostname}</option>)}
@@ -348,7 +348,7 @@ export default function LogManagement({ toast, ws }) {
               </div>
               <div className="space-y-1.5">
                 <label className="text-xs font-medium text-slate-600">Source IP</label>
-                <input value={genForm.sourceIp} onChange={e => setGenForm({ ...genForm, sourceIp: e.target.value })}
+                <input aria-label="Source IP" value={genForm.sourceIp} onChange={e => setGenForm({ ...genForm, sourceIp: e.target.value })}
                   placeholder="127.0.0.1"
                   className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400" />
               </div>

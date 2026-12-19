@@ -9,7 +9,7 @@ function Modal({ open, onClose, title, children }) {
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4" onClick={onClose}>
       <div className="bg-white rounded-xl border border-slate-200 shadow-xl w-full max-w-lg animate-[scaleIn_0.15s_ease-out]" onClick={e => e.stopPropagation()}>
         <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100">
-          <h3 className="text-sm font-semibold text-slate-900">{title}</h3>
+          <h2 className="text-sm font-semibold text-slate-900">{title}</h2>
           <button onClick={onClose} className="text-slate-500 hover:text-slate-600 transition-colors"><X size={18} /></button>
         </div>
         <div tabIndex={0} className="p-5 max-h-[80vh] overflow-y-auto">{children}</div>
@@ -20,10 +20,10 @@ function Modal({ open, onClose, title, children }) {
 
 function Field({ label, children }) {
   return (
-    <div className="space-y-1.5">
-      <label className="text-xs font-medium text-slate-600">{label}</label>
+    <label className="block space-y-1.5">
+      <span className="block text-xs font-medium text-slate-600">{label}</span>
       {children}
-    </div>
+    </label>
   )
 }
 
@@ -220,7 +220,7 @@ export default function CrudOps({ toast }) {
                       </div>
                       <EnvBadge env={a.environment} />
                     </div>
-                    <h3 className="text-sm font-semibold text-slate-900 truncate mb-2">{a.app_name}</h3>
+                    <h2 className="text-sm font-semibold text-slate-900 truncate mb-2">{a.app_name}</h2>
                     {stack.length > 0 && (
                       <div className="flex flex-wrap gap-1 mb-3">
                         {stack.slice(0, 4).map((t, i) => (
@@ -246,7 +246,7 @@ export default function CrudOps({ toast }) {
                         </div>
                       </div>
                     ) : (
-                      <p className="text-[10px] text-slate-300 italic">No servers linked</p>
+                      <p className="text-[10px] text-slate-500 italic">No servers linked</p>
                     )}
                   </div>
                   <div className="px-4 py-3 border-t border-slate-100 flex items-center justify-end gap-1">
@@ -311,7 +311,7 @@ export default function CrudOps({ toast }) {
                         </span>
                       </div>
                     </div>
-                    <h3 className="text-sm font-semibold text-slate-900 truncate mb-0.5">{serverLabel(s)}</h3>
+                    <h2 className="text-sm font-semibold text-slate-900 truncate mb-0.5">{serverLabel(s)}</h2>
                     <p className="text-[10px] text-slate-500 font-mono truncate mb-3">{s.hostname}</p>
                     <EnvBadge env={s.environment} />
                     {runningApps.length > 0 ? (
@@ -331,7 +331,7 @@ export default function CrudOps({ toast }) {
                         </div>
                       </div>
                     ) : (
-                      <p className="text-[10px] text-slate-300 italic mt-3">No apps linked</p>
+                      <p className="text-[10px] text-slate-500 italic mt-3">No apps linked</p>
                     )}
                   </div>
                   <div className="px-4 py-3 border-t border-slate-100 flex items-center justify-end gap-1">
