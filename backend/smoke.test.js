@@ -181,9 +181,24 @@ test('logs: manual generation stores application_id/server_id as ObjectId (type 
   // grouped twice in raw aggregations. Writes are now normalized to ObjectId.
   // JSON API responses serialize ObjectId to string, so verification must go direct
   // to the database — anything less would be vacuous.
-  const apps = await (await fetch(`${BASE}/api/applications`)).json();
-  const app = apps[0];
-  const appId = String(app._id);
+  // Self-contained fixture: insert our own application rather than depending on
+  // pre-seeded data — the original version read apps[0] and passed locally only
+  // because the dev database already had applications; CI's fresh mongo has none
+  // (failed there with 'Cannot read properties of undefined'). A verification
+  // that depends on leftover state is not a verification.
+  const { MongoClient, ObjectId: ObjId } = await import('mongodb');
+  const mc = new MongoClient(process.env.MONGO_URI || 'mongodb://localhost:28000');
+  await mc.connect();
+  let appId;
+  try {
+    const fx = await mc.db('rtlms').collection('applications').insertOne({
+      name: 'type-pin-fixture', environment: 'test', created_at: new Date(),
+    });
+    appId = String(fx.insertedId);
+  } catch (e) {
+    await mc.close();
+    throw e;
+  }
   const marker = 'type-pin-' + Date.now();
   const r = await fetch(`${BASE}/api/logs/generate`, {
     method: 'POST',
@@ -191,9 +206,6 @@ test('logs: manual generation stores application_id/server_id as ObjectId (type 
     body: JSON.stringify({ level: 'INFO', message: marker, applicationId: appId, serverId: null, sourceIp: '127.0.0.1' }),
   });
   assert.equal(r.status, 200);
-  const { MongoClient, ObjectId: ObjId } = await import('mongodb');
-  const mc = new MongoClient(process.env.MONGO_URI || 'mongodb://localhost:28000');
-  await mc.connect();
   try {
     const doc = await mc.db('rtlms').collection('log_entries').findOne({ message: marker });
     assert.ok(doc, 'inserted log not found in db');
