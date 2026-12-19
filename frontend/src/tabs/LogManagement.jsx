@@ -5,6 +5,7 @@ import {
   Search, Send, ChevronDown, ChevronRight, Filter, Radio,
   Play, Terminal, Loader2, Copy, Check, ScrollText, RefreshCw,
 } from 'lucide-react'
+import { copyTextToClipboard } from '../utils/clipboard.js';
 
 function Card({ children, className = '' }) {
   return <div className={`bg-white rounded-xl border border-slate-200 shadow-sm ${className}`}>{children}</div>
@@ -127,9 +128,11 @@ export default function LogManagement({ toast, ws }) {
 
   const copy = () => {
     if (!output) return
-    navigator.clipboard.writeText(JSON.stringify(output.data, null, 2))
-    setCopied(true)
-    setTimeout(() => setCopied(false), 2000)
+    copyTextToClipboard(JSON.stringify(output.data, null, 2)).then((ok) => {
+      if (!ok) return; // no celebration — the copied indicator never sets on failure
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
+    })
   }
 
   const formatted = output ? JSON.stringify(output.data, null, 2) : null
