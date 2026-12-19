@@ -90,7 +90,7 @@ function StatCard({ label, value, icon: Icon, color, bg }) {
     <Card className="p-4 transition-shadow duration-150 hover:shadow-sm cursor-default">
       <div className="flex items-center justify-between">
         <div>
-          <p className="text-xs font-medium text-slate-500">{label}</p>
+          <p className="text-xs font-medium text-slate-600">{label}</p>
           <p className="text-xl font-semibold text-slate-900 mt-1 tabular-nums">{display}</p>
         </div>
         <div className={`w-10 h-10 rounded-lg ${bg} flex items-center justify-center transition-transform duration-300 group-hover:scale-110`}>
@@ -143,7 +143,7 @@ function ServiceHealthRow({ app, max, index }) {
       {/* name */}
       <div className="w-28 shrink-0">
         <p className="text-xs font-semibold text-slate-800 truncate">{shortName}</p>
-        <p className="text-[10px] text-slate-400 tabular-nums">{app.totalLogs.toLocaleString()} logs</p>
+        <p className="text-[10px] text-slate-500 tabular-nums">{app.totalLogs.toLocaleString()} logs</p>
       </div>
       {/* bar */}
       <div className="flex-1 h-2 bg-slate-100 rounded-full overflow-hidden">
@@ -271,7 +271,7 @@ export default function Dashboard({ ws, toast }) {
               Active Alerts
             </h3>
             <div className="flex items-center gap-2">
-              <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${alerts.length > 0 ? 'bg-red-100 text-red-700' : 'bg-slate-100 text-slate-500'}`}>
+              <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${alerts.length > 0 ? 'bg-red-100 text-red-700' : 'bg-slate-100 text-slate-600'}`}>
                 {alerts.length} active
               </span>
               {alerts.length > 0 && (
@@ -284,11 +284,11 @@ export default function Dashboard({ ws, toast }) {
               )}
             </div>
           </div>
-          <div className="space-y-2 max-h-80 overflow-y-auto pr-0.5">
+          <div tabIndex={0} className="space-y-2 max-h-80 overflow-y-auto pr-0.5">
             {alerts.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-10 gap-2">
                 <Activity size={28} className="text-slate-200" />
-                <p className="text-sm text-slate-400">All systems operational</p>
+                <p className="text-sm text-slate-500">All systems operational</p>
               </div>
             ) : alerts.map((a, i) => {
               const cfg = SEVER_CFG[a.severity] || SEVER_CFG.MEDIUM
@@ -322,13 +322,13 @@ export default function Dashboard({ ws, toast }) {
                         )}
                       </div>
                       {a.rule_name && (
-                        <p className="text-[10px] font-mono text-slate-500 mb-0.5">rule: <span className="text-slate-700">{a.rule_name}</span></p>
+                        <p className="text-[10px] font-mono text-slate-600 mb-0.5">rule: <span className="text-slate-700">{a.rule_name}</span></p>
                       )}
                       {a.condition && (
-                        <p className="text-xs text-slate-500 leading-relaxed mb-1">{a.condition}</p>
+                        <p className="text-xs text-slate-600 leading-relaxed mb-1">{a.condition}</p>
                       )}
                       {!a.condition && a.description && (
-                        <p className="text-xs text-slate-500 leading-relaxed mb-1">{a.description}</p>
+                        <p className="text-xs text-slate-600 leading-relaxed mb-1">{a.description}</p>
                       )}
                       {a.triggered_by_log && (
                         <div className="font-mono text-[10px] bg-white/60 border border-slate-200 rounded px-2 py-1 text-slate-600 truncate mb-1">
@@ -351,7 +351,7 @@ export default function Dashboard({ ws, toast }) {
                           })}
                         </div>
                       )}
-                      <p className="text-[10px] text-slate-400 font-mono">{timeAgo(a.last_triggered || a.created_at)}</p>
+                      <p className="text-[10px] text-slate-500 font-mono">{timeAgo(a.last_triggered || a.created_at)}</p>
                     </div>
                     {/* Action buttons */}
                     <div className="flex gap-1 shrink-0 self-end sm:ml-1 sm:self-auto">
@@ -366,7 +366,7 @@ export default function Dashboard({ ws, toast }) {
                       <button
                         title="Dismiss"
                         onClick={() => api.dismissAlert(a._id).then(() => api.alerts().then(setAlerts)).catch(e => toast.add('error', e.message))}
-                        className="flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-semibold text-slate-500 hover:text-red-600 hover:bg-red-50 border border-transparent hover:border-red-200 transition-colors">
+                        className="flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-semibold text-slate-600 hover:text-red-600 hover:bg-red-50 border border-transparent hover:border-red-200 transition-colors">
                         <X size={12} /> Dismiss
                       </button>
                     </div>
@@ -390,14 +390,14 @@ export default function Dashboard({ ws, toast }) {
                   LIVE
                 </span>
               )}
-              <span className="text-xs text-slate-400">{recentLogs.length} entries</span>
+              <span className="text-xs text-slate-500">{recentLogs.length} entries</span>
             </div>
           </div>
-          <div className="space-y-1 max-h-72 overflow-y-auto pr-0.5">
+          <div tabIndex={0} className="space-y-1 max-h-72 overflow-y-auto pr-0.5">
             {recentLogs.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-10 gap-2">
                 <ScrollText size={28} className="text-slate-200" />
-                <p className="text-sm text-slate-400">No logs yet</p>
+                <p className="text-sm text-slate-500">No logs yet</p>
               </div>
             ) : recentLogs.map((l, i) => {
               const id    = l.log_id || l._id?.toString()
@@ -409,7 +409,7 @@ export default function Dashboard({ ws, toast }) {
                   <div className="flex-1 min-w-0">
                     <p className="text-xs text-slate-800 truncate font-mono leading-relaxed">{l.message}</p>
                     <div className="flex items-center gap-2 mt-0.5">
-                      <p className="text-[10px] text-slate-400 font-mono tabular-nums">{timeAgo(l.timestamp)}</p>
+                      <p className="text-[10px] text-slate-500 font-mono tabular-nums">{timeAgo(l.timestamp)}</p>
                       {l.tags?.includes('simulated') && (
                         <span className="text-[9px] font-medium text-violet-500 bg-violet-50 border border-violet-100 px-1 rounded">sim</span>
                       )}
@@ -446,7 +446,7 @@ export default function Dashboard({ ws, toast }) {
                 ))}
               </div>
             </>
-          ) : <p className="text-sm text-slate-400 py-16 text-center">No data</p>}
+          ) : <p className="text-sm text-slate-500 py-16 text-center">No data</p>}
         </Card>
 
         {/* App Health */}
@@ -455,7 +455,7 @@ export default function Dashboard({ ws, toast }) {
             <h3 className="text-sm font-semibold text-slate-900">App Health</h3>
             <div className="flex items-center gap-2">
               {avgErr > 0 && (
-                <span className="text-xs text-slate-500">
+                <span className="text-xs text-slate-600">
                   avg error <span className="font-bold" style={{ color: errColor(avgErr) }}>{avgErr}%</span>
                 </span>
               )}
@@ -469,12 +469,12 @@ export default function Dashboard({ ws, toast }) {
             ))}
           </div>
           {barData.length > 0 ? (
-            <div className="max-h-64 overflow-y-auto pr-0.5 -mr-1">
+            <div tabIndex={0} className="max-h-64 overflow-y-auto pr-0.5 -mr-1">
               {barData.map((app, i) => (
                 <ServiceHealthRow key={app.appName} app={app} max={barData[0].errorRate} index={i} />
               ))}
             </div>
-          ) : <p className="text-sm text-slate-400 py-16 text-center">No data</p>}
+          ) : <p className="text-sm text-slate-500 py-16 text-center">No data</p>}
         </Card>
       </div>
 

@@ -59,7 +59,7 @@ export default function MongoConsole({ toast }) {
         <h2 className="text-lg font-semibold text-slate-900 flex items-center gap-2">
           <Terminal size={20} className="text-slate-600" /> MongoDB Console
         </h2>
-        <p className="text-sm text-slate-500">Execute read-only MongoDB queries on your collections.</p>
+        <p className="text-sm text-slate-600">Execute read-only MongoDB queries on your collections.</p>
       </div>
 
       {/* Quick Commands */}
@@ -76,7 +76,7 @@ export default function MongoConsole({ toast }) {
       <Card className="p-4">
         <div className="flex gap-2">
           <div className="flex-1 relative">
-            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 font-mono text-xs select-none">&gt;</span>
+            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 font-mono text-xs select-none">&gt;</span>
             <input
               ref={inputRef}
               value={cmd}
@@ -92,7 +92,7 @@ export default function MongoConsole({ toast }) {
             Run
           </button>
         </div>
-        <p className="text-[10px] text-slate-400 mt-2">
+        <p className="text-[10px] text-slate-500 mt-2">
           Supported: <code className="bg-slate-100 px-1 py-0.5 rounded text-[10px]">db.&lt;collection&gt;.find()</code>,{' '}
           <code className="bg-slate-100 px-1 py-0.5 rounded text-[10px]">findOne()</code>,{' '}
           <code className="bg-slate-100 px-1 py-0.5 rounded text-[10px]">count()</code>{' '}
@@ -110,7 +110,7 @@ export default function MongoConsole({ toast }) {
                 {output.error ? 'Error' : Array.isArray(output.data) ? `${output.data.length} documents` : 'Result'}
               </span>
             </div>
-            <button onClick={copy} className="flex items-center gap-1 text-xs text-slate-400 hover:text-slate-600 transition-colors">
+            <button onClick={copy} className="flex items-center gap-1 text-xs text-slate-500 hover:text-slate-600 transition-colors">
               {copied ? <Check size={12} /> : <Copy size={12} />}
               {copied ? 'Copied' : 'Copy'}
             </button>

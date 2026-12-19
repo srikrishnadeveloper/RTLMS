@@ -153,7 +153,7 @@ export default function LogManagement({ toast, ws }) {
           className={`flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-medium transition-all ${
             subTab === 'logs'
               ? 'bg-white text-slate-900 shadow-sm'
-              : 'text-slate-500 hover:text-slate-800'
+              : 'text-slate-600 hover:text-slate-800'
           }`}
         >
           <ScrollText size={14} /> Logs
@@ -163,7 +163,7 @@ export default function LogManagement({ toast, ws }) {
           className={`flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-medium transition-all ${
             subTab === 'console'
               ? 'bg-white text-slate-900 shadow-sm'
-              : 'text-slate-500 hover:text-slate-800'
+              : 'text-slate-600 hover:text-slate-800'
           }`}
         >
           <Terminal size={14} /> Console
@@ -181,7 +181,7 @@ export default function LogManagement({ toast, ws }) {
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-slate-500">Level</label>
+                <label className="text-xs font-medium text-slate-600">Level</label>
                 <select value={filterForm.level} onChange={e => setFilterForm({ ...filterForm, level: e.target.value })}
                   className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400">
                   <option value="">All</option>
@@ -189,7 +189,7 @@ export default function LogManagement({ toast, ws }) {
                 </select>
               </div>
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-slate-500">Application</label>
+                <label className="text-xs font-medium text-slate-600">Application</label>
                 <select value={filterForm.application} onChange={e => setFilterForm({ ...filterForm, application: e.target.value })}
                   className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400">
                   <option value="">All Apps</option>
@@ -197,7 +197,7 @@ export default function LogManagement({ toast, ws }) {
                 </select>
               </div>
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-slate-500">Search</label>
+                <label className="text-xs font-medium text-slate-600">Search</label>
                 <input value={filterForm.search} onChange={e => setFilterForm({ ...filterForm, search: e.target.value })}
                   placeholder="Search message..."
                   className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400"
@@ -218,16 +218,16 @@ export default function LogManagement({ toast, ws }) {
               <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
                 <h3 className="text-sm font-semibold text-slate-900">Search Results</h3>
                 <div className="flex items-center gap-3">
-                  <span className="text-xs text-slate-400">
+                  <span className="text-xs text-slate-500">
                     {filterResults.length >= 100
                       ? `${filterResults.length} shown — results are capped at 100; refine filters to narrow`
                       : `${filterResults.length} logs`}
                   </span>
-                  <button onClick={clearSearch} className="text-xs text-slate-400 hover:text-slate-700 transition-colors">✕ Clear</button>
+                  <button onClick={clearSearch} className="text-xs text-slate-500 hover:text-slate-700 transition-colors">✕ Clear</button>
                 </div>
               </div>
               {filterResults.length === 0 ? (
-                <div className="py-12 text-center text-sm text-slate-400">No logs matched your filters</div>
+                <div className="py-12 text-center text-sm text-slate-500">No logs matched your filters</div>
               ) : (
                 <div className="divide-y divide-slate-100">
                   {filterResults.map((l, i) => (
@@ -250,12 +250,12 @@ export default function LogManagement({ toast, ws }) {
                 {['ERROR','WARN','INFO','DEBUG'].map(lv => levelCounts[lv] ? (
                   <LevelBadge key={lv} level={lv} />
                 ) : null)}
-                <span className="text-xs text-slate-400 ml-1">{recentLogs.length} entries</span>
+                <span className="text-xs text-slate-500 ml-1">{recentLogs.length} entries</span>
                 {ws?.connected && (
                   <span className="text-[10px] font-semibold text-emerald-600 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">LIVE</span>
                 )}
                 <button onClick={refreshLogs} disabled={refreshing}
-                  className="flex items-center gap-1 text-xs text-slate-400 hover:text-slate-700 transition-colors disabled:opacity-40">
+                  className="flex items-center gap-1 text-xs text-slate-500 hover:text-slate-700 transition-colors disabled:opacity-40">
                   <RefreshCw size={12} className={refreshing ? 'animate-spin' : ''} />
                   Refresh
                 </button>
@@ -264,7 +264,7 @@ export default function LogManagement({ toast, ws }) {
 
             {/* Level filter pills */}
             <div className="px-5 py-2 border-b border-slate-50 flex items-center gap-1.5 flex-wrap">
-              <span className="text-[10px] text-slate-400 mr-1">Show:</span>
+              <span className="text-[10px] text-slate-500 mr-1">Show:</span>
               {['ERROR','WARN','INFO','DEBUG'].map(lv => (
                 <LevelPill key={lv} level={lv} count={levelCounts[lv] || 0}
                   onClick={() => setFilterForm(f => ({ ...f, level: f.level === lv ? '' : lv }))}
@@ -273,14 +273,14 @@ export default function LogManagement({ toast, ws }) {
               ))}
               {filterForm.level && (
                 <button onClick={() => setFilterForm(f => ({ ...f, level: '' }))}
-                  className="text-[10px] text-slate-400 hover:text-slate-600 ml-1">✕ All</button>
+                  className="text-[10px] text-slate-500 hover:text-slate-600 ml-1">✕ All</button>
               )}
             </div>
 
-            <div className="divide-y divide-slate-100 max-h-160 overflow-y-auto">
+            <div tabIndex={0} className="divide-y divide-slate-100 max-h-160 overflow-y-auto">
               {recentLogs.length === 0 ? (
                 <div className="py-16 text-center">
-                  <p className="text-sm text-slate-400">No logs in database yet.</p>
+                  <p className="text-sm text-slate-500">No logs in database yet.</p>
                   <p className="text-xs text-slate-300 mt-1">Generate a log entry below or run the seed script.</p>
                 </div>
               ) : (
@@ -308,14 +308,14 @@ export default function LogManagement({ toast, ws }) {
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-slate-500">Level</label>
+                <label className="text-xs font-medium text-slate-600">Level</label>
                 <select value={genForm.level} onChange={e => setGenForm({ ...genForm, level: e.target.value })}
                   className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400">
                   {['INFO', 'WARN', 'ERROR', 'DEBUG'].map(l => <option key={l}>{l}</option>)}
                 </select>
               </div>
               <div className="space-y-1.5 sm:col-span-2 lg:col-span-3">
-                <label className="text-xs font-medium text-slate-500">Message</label>
+                <label className="text-xs font-medium text-slate-600">Message</label>
                 <div className="flex gap-2">
                   <input value={genForm.message} onChange={e => setGenForm({ ...genForm, message: e.target.value })}
                     placeholder="Enter log message..."
@@ -331,7 +331,7 @@ export default function LogManagement({ toast, ws }) {
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-3">
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-slate-500">Application</label>
+                <label className="text-xs font-medium text-slate-600">Application</label>
                 <select value={genForm.applicationId} onChange={e => setGenForm({ ...genForm, applicationId: e.target.value })}
                   className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400">
                   <option value="">None</option>
@@ -339,7 +339,7 @@ export default function LogManagement({ toast, ws }) {
                 </select>
               </div>
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-slate-500">Server</label>
+                <label className="text-xs font-medium text-slate-600">Server</label>
                 <select value={genForm.serverId} onChange={e => setGenForm({ ...genForm, serverId: e.target.value })}
                   className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400">
                   <option value="">None</option>
@@ -347,7 +347,7 @@ export default function LogManagement({ toast, ws }) {
                 </select>
               </div>
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-slate-500">Source IP</label>
+                <label className="text-xs font-medium text-slate-600">Source IP</label>
                 <input value={genForm.sourceIp} onChange={e => setGenForm({ ...genForm, sourceIp: e.target.value })}
                   placeholder="127.0.0.1"
                   className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400" />
@@ -365,7 +365,7 @@ export default function LogManagement({ toast, ws }) {
             <h2 className="text-lg font-semibold text-slate-900 flex items-center gap-2">
               <Terminal size={20} className="text-slate-600" /> MongoDB Console
             </h2>
-            <p className="text-sm text-slate-500">Execute read-only MongoDB queries on your collections.</p>
+            <p className="text-sm text-slate-600">Execute read-only MongoDB queries on your collections.</p>
           </div>
 
           {/* Quick commands */}
@@ -382,7 +382,7 @@ export default function LogManagement({ toast, ws }) {
           <Card className="p-4">
             <div className="flex gap-2">
               <div className="flex-1 relative">
-                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 font-mono text-xs select-none">&gt;</span>
+                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 font-mono text-xs select-none">&gt;</span>
                 <input
                   ref={inputRef}
                   value={cmd}
@@ -398,7 +398,7 @@ export default function LogManagement({ toast, ws }) {
                 Run
               </button>
             </div>
-            <p className="text-[10px] text-slate-400 mt-2">
+            <p className="text-[10px] text-slate-500 mt-2">
               Supported:{' '}
               <code className="bg-slate-100 px-1 py-0.5 rounded text-[10px]">db.&lt;collection&gt;.find()</code>,{' '}
               <code className="bg-slate-100 px-1 py-0.5 rounded text-[10px]">findOne()</code>,{' '}
@@ -417,7 +417,7 @@ export default function LogManagement({ toast, ws }) {
                     {output.error ? 'Error' : Array.isArray(output.data) ? `${output.data.length} documents` : 'Result'}
                   </span>
                 </div>
-                <button onClick={copy} className="flex items-center gap-1 text-xs text-slate-400 hover:text-slate-600 transition-colors">
+                <button onClick={copy} className="flex items-center gap-1 text-xs text-slate-500 hover:text-slate-600 transition-colors">
                   {copied ? <Check size={12} /> : <Copy size={12} />}
                   {copied ? 'Copied' : 'Copy'}
                 </button>
@@ -466,15 +466,15 @@ function LogRow({ l, rowKey, expanded, setExpanded, apps, servers }) {
         className="w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-slate-50/60 transition-colors"
       >
         {isOpen
-          ? <ChevronDown size={14} className="text-slate-400 shrink-0" />
-          : <ChevronRight size={14} className="text-slate-400 shrink-0" />}
+          ? <ChevronDown size={14} className="text-slate-500 shrink-0" />
+          : <ChevronRight size={14} className="text-slate-500 shrink-0" />}
         <LevelBadge level={l.level} />
         <span className="text-sm text-slate-700 flex-1 truncate font-mono">{l.message}</span>
         <div className="flex items-center gap-3 shrink-0 ml-2">
-          {appName  && <span className="text-[10px] text-slate-400 hidden sm:inline">{appName}</span>}
-          {srvName  && <span className="text-[10px] text-slate-400 hidden md:inline">{srvName}</span>}
-          {l.source_ip && <span className="text-[10px] font-mono text-slate-400 hidden lg:inline">{l.source_ip}</span>}
-          <span className="text-[10px] text-slate-400 font-mono">{l.timestamp && new Date(l.timestamp).toLocaleString()}</span>
+          {appName  && <span className="text-[10px] text-slate-500 hidden sm:inline">{appName}</span>}
+          {srvName  && <span className="text-[10px] text-slate-500 hidden md:inline">{srvName}</span>}
+          {l.source_ip && <span className="text-[10px] font-mono text-slate-500 hidden lg:inline">{l.source_ip}</span>}
+          <span className="text-[10px] text-slate-500 font-mono">{l.timestamp && new Date(l.timestamp).toLocaleString()}</span>
         </div>
       </button>
 
@@ -484,23 +484,23 @@ function LogRow({ l, rowKey, expanded, setExpanded, apps, servers }) {
           {/* Core fields */}
           <div className="bg-slate-50 rounded-lg p-4 text-xs border border-slate-100">
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-6 gap-y-2">
-              <div><span className="text-slate-400 block">Log ID</span><span className="font-mono text-slate-700">{l.log_id || '—'}</span></div>
-              <div><span className="text-slate-400 block">Level</span><LevelBadge level={l.level} /></div>
-              <div><span className="text-slate-400 block">Source IP</span><span className="font-mono text-slate-700">{l.source_ip || '—'}</span></div>
-              <div><span className="text-slate-400 block">Timestamp</span><span className="font-mono text-slate-700">{l.timestamp ? new Date(l.timestamp).toLocaleString() : '—'}</span></div>
-              <div className="sm:col-span-2"><span className="text-slate-400 block">Application</span><span className="font-mono text-slate-700">{appName || l.application_id?.toString() || '—'}</span></div>
-              <div className="sm:col-span-2"><span className="text-slate-400 block">Server</span><span className="font-mono text-slate-700">{srvName || l.server_id?.toString() || '—'}</span></div>
+              <div><span className="text-slate-500 block">Log ID</span><span className="font-mono text-slate-700">{l.log_id || '—'}</span></div>
+              <div><span className="text-slate-500 block">Level</span><LevelBadge level={l.level} /></div>
+              <div><span className="text-slate-500 block">Source IP</span><span className="font-mono text-slate-700">{l.source_ip || '—'}</span></div>
+              <div><span className="text-slate-500 block">Timestamp</span><span className="font-mono text-slate-700">{l.timestamp ? new Date(l.timestamp).toLocaleString() : '—'}</span></div>
+              <div className="sm:col-span-2"><span className="text-slate-500 block">Application</span><span className="font-mono text-slate-700">{appName || l.application_id?.toString() || '—'}</span></div>
+              <div className="sm:col-span-2"><span className="text-slate-500 block">Server</span><span className="font-mono text-slate-700">{srvName || l.server_id?.toString() || '—'}</span></div>
             </div>
           </div>
 
           {/* Metadata */}
           {l.metadata && Object.keys(l.metadata).length > 0 && (
             <div className="bg-slate-50 rounded-lg p-4 text-xs border border-slate-100">
-              <span className="text-slate-400 block mb-2 font-medium">Metadata</span>
+              <span className="text-slate-500 block mb-2 font-medium">Metadata</span>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-6 gap-y-1.5">
                 {Object.entries(l.metadata).map(([k, v]) => (
                   <div key={k}>
-                    <span className="text-slate-400">{k}: </span>
+                    <span className="text-slate-500">{k}: </span>
                     <span className="font-mono text-slate-700">{String(v)}</span>
                   </div>
                 ))}
@@ -511,7 +511,7 @@ function LogRow({ l, rowKey, expanded, setExpanded, apps, servers }) {
           {/* Stack trace */}
           {l.stack_trace && (
             <div>
-              <span className="text-xs text-slate-400 block mb-1">Stack Trace</span>
+              <span className="text-xs text-slate-500 block mb-1">Stack Trace</span>
               <pre className="bg-white border border-red-100 rounded-md p-3 text-[11px] text-red-600 font-mono overflow-x-auto whitespace-pre-wrap">{l.stack_trace}</pre>
             </div>
           )}
@@ -519,7 +519,7 @@ function LogRow({ l, rowKey, expanded, setExpanded, apps, servers }) {
           {/* Tags */}
           {l.tags?.length > 0 && (
             <div className="flex gap-1.5 items-center flex-wrap">
-              <span className="text-xs text-slate-400">Tags:</span>
+              <span className="text-xs text-slate-500">Tags:</span>
               {l.tags.map((t, ti) => (
                 <span key={ti} className="bg-blue-50 text-blue-700 text-[10px] px-2 py-0.5 rounded-full border border-blue-100">{t}</span>
               ))}

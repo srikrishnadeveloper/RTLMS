@@ -41,7 +41,7 @@ export default function App() {
                 <span />
               </div>
               <div className="min-w-0">
-                <div className="rtlms-brand whitespace-nowrap">RT-LMS</div>
+                <h1 className="rtlms-brand whitespace-nowrap">RT-LMS</h1>
                 <div className="rtlms-brand-sub hidden sm:block">incident and log operations</div>
               </div>
             </div>

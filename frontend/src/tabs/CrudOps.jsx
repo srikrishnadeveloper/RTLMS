@@ -10,9 +10,9 @@ function Modal({ open, onClose, title, children }) {
       <div className="bg-white rounded-xl border border-slate-200 shadow-xl w-full max-w-lg animate-[scaleIn_0.15s_ease-out]" onClick={e => e.stopPropagation()}>
         <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100">
           <h3 className="text-sm font-semibold text-slate-900">{title}</h3>
-          <button onClick={onClose} className="text-slate-400 hover:text-slate-600 transition-colors"><X size={18} /></button>
+          <button onClick={onClose} className="text-slate-500 hover:text-slate-600 transition-colors"><X size={18} /></button>
         </div>
-        <div className="p-5 max-h-[80vh] overflow-y-auto">{children}</div>
+        <div tabIndex={0} className="p-5 max-h-[80vh] overflow-y-auto">{children}</div>
       </div>
     </div>
   )
@@ -49,9 +49,9 @@ function SelectField({ label, children, ...props }) {
 function LinkPicker({ label, items, selected, onToggle, renderItem }) {
   return (
     <Field label={label}>
-      <div className="rounded-lg border border-slate-200 overflow-hidden max-h-52 overflow-y-auto">
+      <div tabIndex={0} className="rounded-lg border border-slate-200 overflow-hidden max-h-52 overflow-y-auto">
         {items.length === 0 ? (
-          <p className="text-xs text-slate-400 text-center py-6">None available</p>
+          <p className="text-xs text-slate-500 text-center py-6">None available</p>
         ) : items.map(item => {
           const checked = selected.includes(item._id)
           return (
@@ -179,7 +179,7 @@ export default function CrudOps({ toast }) {
             </div>
             <div>
               <h2 className="text-sm font-semibold text-slate-900">Applications</h2>
-              <p className="text-xs text-slate-400">{apps.length} registered</p>
+              <p className="text-xs text-slate-500">{apps.length} registered</p>
             </div>
           </div>
           <button onClick={() => openCreate('app')}
@@ -191,7 +191,7 @@ export default function CrudOps({ toast }) {
         {apps.length === 0 ? (
           <div className="bg-white rounded-xl border border-dashed border-slate-200 py-14 text-center">
             <AppWindow size={28} className="text-slate-300 mx-auto mb-2" />
-            <p className="text-sm text-slate-400">No applications yet</p>
+            <p className="text-sm text-slate-500">No applications yet</p>
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
@@ -219,12 +219,12 @@ export default function CrudOps({ toast }) {
                         {stack.slice(0, 4).map((t, i) => (
                           <span key={i} className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200">{t}</span>
                         ))}
-                        {stack.length > 4 && <span className="text-[10px] text-slate-400">+{stack.length - 4}</span>}
+                        {stack.length > 4 && <span className="text-[10px] text-slate-500">+{stack.length - 4}</span>}
                       </div>
                     )}
                     {linkedServers.length > 0 ? (
                       <div>
-                        <div className="flex items-center gap-1 text-[10px] font-medium text-slate-400 mb-1.5">
+                        <div className="flex items-center gap-1 text-[10px] font-medium text-slate-500 mb-1.5">
                           <Link2 size={9} /> {linkedServers.length} server{linkedServers.length !== 1 ? 's' : ''}
                         </div>
                         <div className="flex flex-wrap gap-1">
@@ -234,7 +234,7 @@ export default function CrudOps({ toast }) {
                             </span>
                           ))}
                           {linkedServers.length > 3 && (
-                            <span className="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-400">+{linkedServers.length - 3}</span>
+                            <span className="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-500">+{linkedServers.length - 3}</span>
                           )}
                         </div>
                       </div>
@@ -244,11 +244,11 @@ export default function CrudOps({ toast }) {
                   </div>
                   <div className="px-4 py-3 border-t border-slate-100 flex items-center justify-end gap-1">
                     <button onClick={() => openEdit('app', a)}
-                      className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-500 hover:text-blue-600 hover:bg-blue-50 transition-colors">
+                      className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:text-blue-600 hover:bg-blue-50 transition-colors">
                       <Pencil size={12} /> Edit
                     </button>
                     <button onClick={() => del('app', a._id)}
-                      className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-500 hover:text-red-600 hover:bg-red-50 transition-colors">
+                      className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:text-red-600 hover:bg-red-50 transition-colors">
                       <Trash2 size={12} /> Delete
                     </button>
                   </div>
@@ -268,7 +268,7 @@ export default function CrudOps({ toast }) {
             </div>
             <div>
               <h2 className="text-sm font-semibold text-slate-900">Servers</h2>
-              <p className="text-xs text-slate-400">{servers.length} registered</p>
+              <p className="text-xs text-slate-500">{servers.length} registered</p>
             </div>
           </div>
           <button onClick={() => openCreate('server')}
@@ -280,7 +280,7 @@ export default function CrudOps({ toast }) {
         {servers.length === 0 ? (
           <div className="bg-white rounded-xl border border-dashed border-slate-200 py-14 text-center">
             <Server size={28} className="text-slate-300 mx-auto mb-2" />
-            <p className="text-sm text-slate-400">No servers yet</p>
+            <p className="text-sm text-slate-500">No servers yet</p>
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
@@ -299,17 +299,17 @@ export default function CrudOps({ toast }) {
                       </div>
                       <div className="flex items-center gap-1.5">
                         <StatusDot status={s.status} />
-                        <span className={`text-[10px] font-semibold ${isActive ? 'text-emerald-600' : isMaint ? 'text-amber-600' : 'text-slate-400'}`}>
+                        <span className={`text-[10px] font-semibold ${isActive ? 'text-emerald-600' : isMaint ? 'text-amber-600' : 'text-slate-500'}`}>
                           {s.status || 'unknown'}
                         </span>
                       </div>
                     </div>
                     <h3 className="text-sm font-semibold text-slate-900 truncate mb-0.5">{serverLabel(s)}</h3>
-                    <p className="text-[10px] text-slate-400 font-mono truncate mb-3">{s.hostname}</p>
+                    <p className="text-[10px] text-slate-500 font-mono truncate mb-3">{s.hostname}</p>
                     <EnvBadge env={s.environment} />
                     {runningApps.length > 0 ? (
                       <div className="mt-3">
-                        <div className="flex items-center gap-1 text-[10px] font-medium text-slate-400 mb-1.5">
+                        <div className="flex items-center gap-1 text-[10px] font-medium text-slate-500 mb-1.5">
                           <AppWindow size={9} /> {runningApps.length} app{runningApps.length !== 1 ? 's' : ''}
                         </div>
                         <div className="flex flex-wrap gap-1">
@@ -319,7 +319,7 @@ export default function CrudOps({ toast }) {
                             </span>
                           ))}
                           {runningApps.length > 3 && (
-                            <span className="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-400">+{runningApps.length - 3}</span>
+                            <span className="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-500">+{runningApps.length - 3}</span>
                           )}
                         </div>
                       </div>
@@ -329,11 +329,11 @@ export default function CrudOps({ toast }) {
                   </div>
                   <div className="px-4 py-3 border-t border-slate-100 flex items-center justify-end gap-1">
                     <button onClick={() => openEdit('server', s)}
-                      className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-500 hover:text-blue-600 hover:bg-blue-50 transition-colors">
+                      className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:text-blue-600 hover:bg-blue-50 transition-colors">
                       <Pencil size={12} /> Edit
                     </button>
                     <button onClick={() => del('server', s._id)}
-                      className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-500 hover:text-red-600 hover:bg-red-50 transition-colors">
+                      className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:text-red-600 hover:bg-red-50 transition-colors">
                       <Trash2 size={12} /> Delete
                     </button>
                   </div>

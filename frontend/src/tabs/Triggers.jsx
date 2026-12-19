@@ -83,7 +83,7 @@ export default function Triggers({ toast }) {
     <div className="space-y-4">
       <div className="mb-2">
         <h2 className="text-lg font-semibold text-slate-900">Operations runbooks</h2>
-        <p className="text-sm text-slate-500">Evidence-producing MongoDB procedures — aggregation pipelines, bulk writes, retention cleanup and cross-collection sync.</p>
+        <p className="text-sm text-slate-600">Evidence-producing MongoDB procedures — aggregation pipelines, bulk writes, retention cleanup and cross-collection sync.</p>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
@@ -101,7 +101,7 @@ export default function Triggers({ toast }) {
                   </div>
                   <div className="min-w-0">
                     <h3 className="text-sm font-semibold text-slate-900">{t.label}</h3>
-                    <p className="text-xs text-slate-500 mt-0.5 leading-relaxed">{t.desc}</p>
+                    <p className="text-xs text-slate-600 mt-0.5 leading-relaxed">{t.desc}</p>
                   </div>
                 </div>
 
@@ -118,7 +118,7 @@ export default function Triggers({ toast }) {
                   <div className={`grid gap-2 mt-3 ${t.params.length > 1 ? 'grid-cols-2' : 'grid-cols-1'}`}>
                     {t.params.map(p => (
                       <div key={p.key} className="space-y-1">
-                        <label className="text-[10px] font-medium text-slate-500">{p.label}</label>
+                        <label className="text-[10px] font-medium text-slate-600">{p.label}</label>
                         <input
                           type={p.type}
                           value={params[`${t.id}.${p.key}`] ?? p.default}
