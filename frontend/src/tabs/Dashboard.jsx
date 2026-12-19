@@ -44,9 +44,9 @@ const STATS = [
 ]
 
 function errColor(rate) {
-  if (rate < 5)  return '#22c55e'
-  if (rate < 15) return '#f59e0b'
-  return '#ef4444'
+  if (rate < 5)  return '#15803d'
+  if (rate < 15) return '#b45309'
+  return '#dc2626'
 }
 
 function timeAgo(ts) {
@@ -139,7 +139,7 @@ function ServiceHealthRow({ app, max, index }) {
     <div className="flex items-center gap-3 py-2.5 border-b border-slate-50 last:border-0"
       style={{ animation: `slideIn 0.25s ease-out ${index * 40}ms both` }}>
       {/* rank */}
-      <span className="text-[10px] font-bold text-slate-300 w-4 shrink-0 tabular-nums text-center">{index + 1}</span>
+      <span className="text-[10px] font-bold text-slate-500 w-4 shrink-0 tabular-nums text-center">{index + 1}</span>
       {/* name */}
       <div className="w-28 shrink-0">
         <p className="text-xs font-semibold text-slate-800 truncate">{shortName}</p>
@@ -266,10 +266,10 @@ export default function Dashboard({ ws, toast }) {
         {/* Active Alerts */}
         <Card className="p-5">
           <div className="flex items-center justify-between mb-4">
-            <h3 className="text-sm font-semibold text-slate-900 flex items-center gap-2">
+            <h2 className="text-sm font-semibold text-slate-900 flex items-center gap-2">
               <Zap size={14} className="text-amber-500" />
               Active Alerts
-            </h3>
+            </h2>
             <div className="flex items-center gap-2">
               <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${alerts.length > 0 ? 'bg-red-100 text-red-700' : 'bg-slate-100 text-slate-600'}`}>
                 {alerts.length} active
@@ -380,10 +380,10 @@ export default function Dashboard({ ws, toast }) {
         {/* Live Log Feed */}
         <Card className="p-5">
           <div className="flex items-center justify-between mb-4">
-            <h3 className="text-sm font-semibold text-slate-900 flex items-center gap-2">
+            <h2 className="text-sm font-semibold text-slate-900 flex items-center gap-2">
               <Radio size={14} className={ws.connected ? 'text-emerald-500 animate-pulse' : 'text-slate-300'} />
               Live Log Feed
-            </h3>
+            </h2>
             <div className="flex items-center gap-2">
               {ws.connected && (
                 <span className="text-[10px] font-semibold text-emerald-600 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
@@ -425,7 +425,7 @@ export default function Dashboard({ ws, toast }) {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {/* Donut */}
         <Card className="p-5">
-          <h3 className="text-sm font-semibold text-slate-900 mb-4">Log Distribution</h3>
+          <h2 className="text-sm font-semibold text-slate-900 mb-4">Log Distribution</h2>
           {pieData.length > 0 ? (
             <>
               <ResponsiveContainer width="100%" height={200}>
@@ -452,7 +452,7 @@ export default function Dashboard({ ws, toast }) {
         {/* App Health */}
         <Card className="p-5">
           <div className="flex items-center justify-between mb-1">
-            <h3 className="text-sm font-semibold text-slate-900">App Health</h3>
+            <h2 className="text-sm font-semibold text-slate-900">App Health</h2>
             <div className="flex items-center gap-2">
               {avgErr > 0 && (
                 <span className="text-xs text-slate-600">
@@ -462,9 +462,9 @@ export default function Dashboard({ ws, toast }) {
             </div>
           </div>
           <div className="flex items-center gap-3 mb-3">
-            {[['Healthy', '#22c55e', 'text-green-600'], ['Warning', '#f59e0b', 'text-amber-600'], ['Critical', '#ef4444', 'text-red-600']].map(([lbl, clr, tc]) => (
-              <div key={lbl} className="flex items-center gap-1 text-[10px] font-medium" style={{ color: clr }}>
-                <span className="w-2 h-2 rounded-full" style={{ background: clr }} />{lbl}
+            {[['Healthy', '#22c55e', '#15803d'], ['Warning', '#f59e0b', '#b45309'], ['Critical', '#ef4444', '#dc2626']].map(([lbl, dot, text]) => (
+              <div key={lbl} className="flex items-center gap-1 text-[10px] font-medium" style={{ color: text }}>
+                <span className="w-2 h-2 rounded-full" style={{ background: dot }} aria-hidden="true" />{lbl}
               </div>
             ))}
           </div>

@@ -100,7 +100,7 @@ export default function Triggers({ toast }) {
                     <t.icon size={19} className={t.color} />
                   </div>
                   <div className="min-w-0">
-                    <h3 className="text-sm font-semibold text-slate-900">{t.label}</h3>
+                    <h2 className="text-sm font-semibold text-slate-900">{t.label}</h2>
                     <p className="text-xs text-slate-600 mt-0.5 leading-relaxed">{t.desc}</p>
                   </div>
                 </div>
@@ -117,15 +117,15 @@ export default function Triggers({ toast }) {
                 {t.params.length > 0 && (
                   <div className={`grid gap-2 mt-3 ${t.params.length > 1 ? 'grid-cols-2' : 'grid-cols-1'}`}>
                     {t.params.map(p => (
-                      <div key={p.key} className="space-y-1">
-                        <label className="text-[10px] font-medium text-slate-600">{p.label}</label>
+                      <label key={p.key} className="block space-y-1">
+                        <span className="block text-[10px] font-medium text-slate-600">{p.label}</span>
                         <input
                           type={p.type}
                           value={params[`${t.id}.${p.key}`] ?? p.default}
                           onChange={e => setParams(prev => ({ ...prev, [`${t.id}.${p.key}`]: e.target.value }))}
                           className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400"
                         />
-                      </div>
+                      </label>
                     ))}
                   </div>
                 )}

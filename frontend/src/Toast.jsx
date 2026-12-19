@@ -23,14 +23,14 @@ export function useToast() {
 export default function Toast({ toasts, remove }) {
   if (!toasts?.length) return null
   return (
-    <div className="fixed bottom-4 right-4 z-[999] flex flex-col gap-2 max-w-sm">
+    <div role="region" aria-label="Notifications" aria-live="polite" className="fixed bottom-4 right-4 z-[999] flex flex-col gap-2 max-w-sm">
       {toasts.map(t => {
         const Icon = ICONS[t.type] || Info
         return (
           <div key={t.id} className={`flex items-start gap-2 px-4 py-3 rounded-lg border shadow-sm text-sm animate-[slideUp_0.2s_ease-out] ${STYLES[t.type] || STYLES.info}`}>
             <Icon size={16} className="mt-0.5 shrink-0" />
             <span className="flex-1">{t.message}</span>
-            <button onClick={() => remove(t.id)} className="shrink-0 hover:opacity-70"><X size={14} /></button>
+            <button onClick={() => remove(t.id)} aria-label="Dismiss notification" className="shrink-0 hover:opacity-70"><X size={14} aria-hidden="true" /></button>
           </div>
         )
       })}
