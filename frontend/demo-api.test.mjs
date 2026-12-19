@@ -52,3 +52,114 @@ test('browser-local retention cleanup follows the backend TTL contract selective
   assert.equal(orphan?.tags?.includes('orphaned'), true)
   assert.equal(localStorage.getItem('unrelated-review-preference'), 'keep')
 })
+
+const KEY = 'rtlms.browser-local-demo.v3'
+
+async function freshState() {
+  store.delete(KEY)
+  await demoApi.dashboard()
+  return JSON.parse(localStorage.getItem(KEY))
+}
+
+function saveState(state) {
+  localStorage.setItem(KEY, JSON.stringify(state))
+}
+
+test('browser-local runbooks compute real hotspot, cascade and health evidence', async () => {
+  const state = await freshState()
+  const now = Date.now()
+  for (let i = 0; i < 20; i += 1) {
+    state.log_entries.unshift({
+      ...state.log_entries[0],
+      _id: `parity-hot-${i}`,
+      timestamp: new Date(now - i * 1000).toISOString(),
+      level: 'ERROR',
+      message: 'semantic parity hotspot marker',
+      application_id: 'app-catalog',
+      server_id: 'srv-db-01',
+      tags: ['test'],
+      metadata: { test: true },
+    })
+  }
+  for (let i = 0; i < 100; i += 1) {
+    state.log_entries.push({
+      ...state.log_entries[0],
+      _id: `parity-old-${i}`,
+      timestamp: new Date(now - (48 + i) * 3_600_000).toISOString(),
+      level: 'INFO',
+      message: 'old outside health window',
+      application_id: 'app-api-gateway',
+      server_id: 'srv-prod-01',
+      tags: ['test-old'],
+      metadata: { test_old: true },
+    })
+  }
+  saveState(state)
+
+  const hotspot = await demoApi.trigger({ triggerType: 'error_hotspot_analysis', params: { hours: '1' } })
+  assert.equal(hotspot.success, true)
+  assert.equal(hotspot.data[0].application, 'ProductCatalog')
+  assert.equal(hotspot.data[0].server, 'prod-db-01')
+  assert.equal(hotspot.data[0].errorCount, 20)
+  assert.match(hotspot.message, /last 1h/)
+  assert.match(hotspot.message, /#1 ProductCatalog @ prod-db-01 → 20 errors/)
+
+  const maintenanceLogs = state.log_entries.filter(log => log.server_id === 'srv-stage-01').length
+  assert.ok(maintenanceLogs > 0)
+  const cascade = await demoApi.trigger({ triggerType: 'cascade_status_sync', params: {} })
+  assert.equal(cascade.success, true)
+  assert.equal(cascade.data.downServers.join(','), 'staging-node-01')
+  assert.equal(cascade.data.alertsCreated, 1)
+  assert.equal(cascade.data.logsTagged, maintenanceLogs)
+  let next = JSON.parse(localStorage.getItem(KEY))
+  assert.equal(next.alerts.filter(alert => alert.source === 'cascade_status_sync').length, 1)
+  assert.equal(next.log_entries.filter(log => log.server_id === 'srv-stage-01' && log.metadata?.server_down === true).length, maintenanceLogs)
+
+  const secondCascade = await demoApi.trigger({ triggerType: 'cascade_status_sync', params: {} })
+  assert.equal(secondCascade.data.alertsCreated, 0)
+  assert.equal(secondCascade.data.logsTagged, 0)
+  assert.equal(secondCascade.affected, 0)
+
+  const expectedHealthTotal = next.log_entries.filter(log => new Date(log.timestamp).getTime() >= Date.now() - 3_600_000).length
+  const health = await demoApi.trigger({ triggerType: 'service_health_report', params: { hours: '1' } })
+  assert.equal(health.success, true)
+  assert.equal(health.affected, expectedHealthTotal)
+  assert.equal(health.data.errorRate[0].total, expectedHealthTotal)
+  assert.match(health.message, new RegExp(`1h Report — ${expectedHealthTotal} logs`))
+  assert.ok(expectedHealthTotal < next.log_entries.length, 'out-of-window records must be excluded')
+})
+
+test('browser-local writes enforce backend validation and deletion retention truth', async () => {
+  await freshState()
+
+  await assert.rejects(
+    demoApi.generateLog({ message: 'pin-test', level: 'NONSENSE' }),
+    /Invalid level; must be one of DEBUG, INFO, WARN, ERROR, CRITICAL/,
+  )
+  await assert.rejects(
+    demoApi.generateLog({ message: 'x'.repeat(4001) }),
+    /Message too long \(max 4000 chars\)/,
+  )
+  await assert.rejects(
+    demoApi.generateLog({ message: '   ' }),
+    /Message is required/,
+  )
+  const valid = await demoApi.generateLog({ message: 'pin-valid', level: 'warn' })
+  assert.equal(valid.log.level, 'WARN')
+
+  await assert.rejects(demoApi.createApp({ app_name: '  ' }), /app_name is required/)
+  await assert.rejects(demoApi.createServer({ hostname: '  ' }), /hostname is required/)
+  const app = await demoApi.createApp({ app_name: '  RetentionWitness  ', environment: 'test', server_ids: [] })
+  assert.equal(app.app_name, 'RetentionWitness')
+  const server = await demoApi.createServer({ hostname: '  retention-host  ', status: 'active', environment: 'test' })
+  assert.equal(server.hostname, 'retention-host')
+
+  await demoApi.generateLog({ message: 'retained witness one', applicationId: app._id, serverId: server._id })
+  await demoApi.generateLog({ message: 'retained witness two', applicationId: app._id, serverId: server._id })
+  const deleted = await demoApi.deleteApp(app._id)
+  assert.equal(deleted.success, true)
+  assert.equal(deleted.retainedLogs, 2)
+  const next = JSON.parse(localStorage.getItem(KEY))
+  assert.equal(next.applications.some(item => item._id === app._id), false)
+  assert.equal(next.log_entries.filter(log => log.application_id === app._id).length, 2)
+})

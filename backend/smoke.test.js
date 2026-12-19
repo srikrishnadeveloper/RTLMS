@@ -254,3 +254,19 @@ test('logs: manual generation rejects invalid levels and oversized messages', as
   const body = await good.json();
   assert.equal(body.log.level, 'WARN');
 });
+
+test('triggers: service health window is positive and bounded', async () => {
+  async function run(hours) {
+    const r = await fetch(`${BASE}/api/triggers/execute`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ triggerType: 'service_health_report', params: { hours } }),
+    });
+    assert.equal(r.status, 200);
+    return r.json();
+  }
+  const capped = await run(99999);
+  assert.match(capped.message, /^720h Report/);
+  const fallback = await run(0);
+  assert.match(fallback.message, /^24h Report/);
+});

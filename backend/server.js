@@ -503,7 +503,8 @@ app.post('/api/triggers/execute', async (req, res) => {
     // Full analytics pipeline with $facet (parallel sub-pipelines), $bucket
     // for time distribution, and computed fields. Returns a rich report.
     } else if (triggerType === 'service_health_report') {
-      const hours = parseInt(params.hours) || 24;
+      const rawHours = parseInt(params.hours);
+      const hours = Number.isFinite(rawHours) && rawHours > 0 ? Math.min(rawHours, 720) : 24;
       const since = new Date(Date.now() - hours * 3600000);
       const pipeline = [
         { $match: { timestamp: { $gte: since } } },

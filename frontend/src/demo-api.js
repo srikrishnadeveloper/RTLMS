@@ -172,6 +172,22 @@ function mutate(fn) {
 const sortLogs = logs => [...logs].sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp))
 const activeAlerts = alerts => alerts.filter(alert => alert.status === 'ACTIVE').sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
 const idEq = (a, b) => a?.toString() === b?.toString()
+const VALID_LOG_LEVELS = ['DEBUG', 'INFO', 'WARN', 'ERROR', 'CRITICAL']
+
+function boundedHours(value, fallback) {
+  const parsed = parseInt(value)
+  return Number.isFinite(parsed) && parsed > 0 ? Math.min(parsed, 720) : fallback
+}
+
+function validateLogInput(body) {
+  if (!body.message || !body.message.trim()) throw new Error('Message is required')
+  const level = (body.level || 'INFO').toUpperCase()
+  if (!VALID_LOG_LEVELS.includes(level)) {
+    throw new Error(`Invalid level; must be one of ${VALID_LOG_LEVELS.join(', ')}`)
+  }
+  if (body.message.length > 4000) throw new Error('Message too long (max 4000 chars)')
+  return { ...body, level }
+}
 
 export function demoSnapshot() {
   const state = read()
@@ -248,13 +264,14 @@ export const demoApi = {
     }).slice(0, 100)
   },
   generateLog: async body => {
-    if (!body.message?.trim()) throw new Error('Message is required')
-    const log = addDemoLog(body)
+    const log = addDemoLog(validateLogInput(body))
     return { success: true, log }
   },
   apps: async () => copy(read().applications),
   createApp: async body => mutate(state => {
-    const doc = { ...body, _id: `app-${hex()}`, created_at: nowIso() }
+    const appName = String(body.app_name || '').trim()
+    if (!appName) throw new Error('app_name is required')
+    const doc = { ...body, app_name: appName, _id: `app-${hex()}`, created_at: nowIso() }
     state.applications.push(doc)
     return copy(doc)
   }),
@@ -265,13 +282,18 @@ export const demoApi = {
     return copy(state.applications[index])
   }),
   deleteApp: async id => mutate(state => {
+    const index = state.applications.findIndex(item => idEq(item._id, id))
+    if (index < 0) throw new Error('Not found')
+    const retainedLogs = state.log_entries.filter(log => idEq(log.application_id, id)).length
     state.applications = state.applications.filter(item => !idEq(item._id, id))
     removeAlertReferences(state, id)
-    return { success: true }
+    return { success: true, retainedLogs }
   }),
   servers: async () => copy(read().servers),
   createServer: async body => mutate(state => {
-    const doc = { ...body, _id: `srv-${hex()}`, datacenter: body.datacenter || 'browser-local' }
+    const hostname = String(body.hostname || '').trim()
+    if (!hostname) throw new Error('hostname is required')
+    const doc = { ...body, hostname, _id: `srv-${hex()}`, datacenter: body.datacenter || 'browser-local' }
     state.servers.push(doc)
     return copy(doc)
   }),
@@ -311,15 +333,138 @@ export const demoApi = {
     const state = read()
     const type = body.triggerType
     if (type === 'error_hotspot_analysis') {
-      const errors = state.log_entries.filter(log => log.level === 'ERROR').length
-      return { success: true, message: `Browser-local aggregation completed: ${errors} error events grouped across ${state.applications.length} applications. PaymentService remains the primary hotspot.`, affected: errors }
+      const hours = boundedHours(body.params?.hours, 48)
+      const since = Date.now() - hours * 3_600_000
+      const groups = new Map()
+      for (const log of state.log_entries) {
+        const time = new Date(log.timestamp).getTime()
+        if (log.level !== 'ERROR' || time < since) continue
+        const applicationId = log.application_id?.toString?.() || ''
+        const serverId = log.server_id?.toString?.() || ''
+        const key = `${applicationId}|${serverId}`
+        const group = groups.get(key) || { applicationId, serverId, count: 0, latest: 0, sampleMessage: log.message }
+        group.count += 1
+        if (time >= group.latest) {
+          group.latest = time
+          group.sampleMessage = log.message
+        }
+        groups.set(key, group)
+      }
+      const hotspots = [...groups.values()]
+        .sort((a, b) => b.count - a.count || b.latest - a.latest)
+        .slice(0, 5)
+        .map(group => ({
+          application: state.applications.find(app => idEq(app._id, group.applicationId))?.app_name || 'Unknown',
+          server: state.servers.find(server => idEq(server._id, group.serverId))?.hostname || 'Unknown',
+          errorCount: group.count,
+          latestError: new Date(group.latest).toISOString(),
+          sampleMessage: group.sampleMessage,
+        }))
+      const totalErrors = hotspots.reduce((sum, hotspot) => sum + hotspot.errorCount, 0)
+      const details = hotspots.map((hotspot, index) => `#${index + 1} ${hotspot.application} @ ${hotspot.server} → ${hotspot.errorCount} errors`).join('\n')
+      return {
+        success: true,
+        message: hotspots.length
+          ? `Found ${totalErrors} errors across ${hotspots.length} hotspots in last ${hours}h:\n${details}`
+          : `No errors found in the last ${hours}h`,
+        affected: totalErrors,
+        data: hotspots,
+      }
     }
     if (type === 'cascade_status_sync') {
-      const down = state.servers.filter(server => server.status !== 'active').length
-      return { success: true, message: `Browser-local sync inspected ${state.servers.length} servers and tagged telemetry touching ${down} non-active node${down === 1 ? '' : 's'}.`, affected: down }
+      return mutate(state => {
+        const downServers = state.servers.filter(server => ['inactive', 'maintenance'].includes(server.status))
+        if (downServers.length === 0) {
+          return { success: true, message: 'All servers are active — nothing to sync', affected: 0 }
+        }
+
+        let alertsCreated = 0
+        for (const server of downServers) {
+          const text = `Server ${server.hostname} (${server.ip_address || 'browser-local'}) is ${server.status} — auto-generated by cascade sync`
+          const exists = state.alerts.some(alert => alert.status === 'ACTIVE' && [alert.message, alert.description, alert.alert_name].some(value => value?.includes(server.hostname)))
+          if (exists) continue
+          alertsCreated += 1
+          state.alerts.push({
+            _id: `alert-${hex()}`,
+            alert_id: `ALT-${hex().toUpperCase()}`,
+            alert_name: 'Server Status Sync',
+            description: text,
+            message: text,
+            severity: server.status === 'inactive' ? 'HIGH' : 'MEDIUM',
+            status: 'ACTIVE',
+            source: 'cascade_status_sync',
+            rule_name: 'inactive or maintenance server detected',
+            condition: text,
+            trigger_count: 1,
+            server_id: server._id,
+            created_at: nowIso(),
+            last_triggered: nowIso(),
+            notification_channels: [],
+          })
+        }
+
+        const downServerIds = new Set(downServers.map(server => server._id?.toString()))
+        let logsTagged = 0
+        state.log_entries = state.log_entries.map(log => {
+          if (!log.server_id || !downServerIds.has(log.server_id.toString()) || log.metadata?.server_down === true) return log
+          logsTagged += 1
+          const tags = Array.isArray(log.tags) ? log.tags : []
+          return {
+            ...log,
+            tags: tags.includes('server-down') ? tags : [...tags, 'server-down'],
+            metadata: { ...(log.metadata || {}), server_down: true },
+          }
+        })
+
+        return {
+          success: true,
+          message: `Synced ${downServers.length} down servers → ${alertsCreated} new alerts created, ${logsTagged} log entries tagged`,
+          affected: alertsCreated + logsTagged,
+          data: { downServers: downServers.map(server => server.hostname), alertsCreated, logsTagged },
+        }
+      })
     }
     if (type === 'service_health_report') {
-      return { success: true, message: `Browser-local $facet-style report produced level distribution, hourly density, top source IPs and per-service error rates for ${state.log_entries.length} indexed events.`, affected: state.log_entries.length }
+      const hours = boundedHours(body.params?.hours, 24)
+      const since = Date.now() - hours * 3_600_000
+      const windowLogs = state.log_entries.filter(log => new Date(log.timestamp).getTime() >= since)
+
+      const levelCounts = new Map()
+      const hourCounts = new Map()
+      const sourceCounts = new Map()
+      let errors = 0
+      let warns = 0
+      for (const log of windowLogs) {
+        levelCounts.set(log.level, (levelCounts.get(log.level) || 0) + 1)
+        const hour = new Date(log.timestamp).getUTCHours()
+        const hourRow = hourCounts.get(hour) || { _id: hour, count: 0, errors: 0 }
+        hourRow.count += 1
+        if (log.level === 'ERROR') hourRow.errors += 1
+        hourCounts.set(hour, hourRow)
+        if (log.source_ip) sourceCounts.set(log.source_ip, (sourceCounts.get(log.source_ip) || 0) + 1)
+        if (log.level === 'ERROR') errors += 1
+        if (log.level === 'WARN') warns += 1
+      }
+
+      const byLevel = [...levelCounts.entries()].map(([_id, count]) => ({ _id, count })).sort((a, b) => b.count - a.count)
+      const byHour = [...hourCounts.values()].sort((a, b) => a._id - b._id)
+      const topSources = [...sourceCounts.entries()].map(([_id, count]) => ({ _id, count })).sort((a, b) => b.count - a.count).slice(0, 5)
+      const stats = { _id: null, total: windowLogs.length, errors, warns }
+      const report = { byLevel, byHour, topSources, errorRate: [stats] }
+      const errPct = stats.total ? ((stats.errors / stats.total) * 100).toFixed(1) : 0
+      const warnPct = stats.total ? ((stats.warns / stats.total) * 100).toFixed(1) : 0
+      const levels = byLevel.map(row => `${row._id}: ${row.count}`).join(', ')
+      const peakHour = byHour.reduce((max, row) => row.count > (max?.count || 0) ? row : max, null)
+      const topIPs = topSources.map(row => `${row._id} (${row.count})`).join(', ')
+      return {
+        success: true,
+        message: `${hours}h Report — ${stats.total} logs | Error rate: ${errPct}% | Warn rate: ${warnPct}%\n` +
+                 `Breakdown: ${levels}\n` +
+                 `Peak hour: ${peakHour ? `${peakHour._id}:00 UTC (${peakHour.count} logs, ${peakHour.errors} errors)` : 'N/A'}\n` +
+                 `Top IPs: ${topIPs || 'N/A'}`,
+        affected: stats.total,
+        data: report,
+      }
     }
     if (type === 'data_retention_cleanup') {
       return mutate(state => {

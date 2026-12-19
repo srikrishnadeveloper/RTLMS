@@ -160,9 +160,16 @@ export default function CrudOps({ toast }) {
   const del = async (type, id) => {
     if (!window.confirm(`Delete this ${type === 'app' ? 'application' : 'server'}? This cannot be undone.`)) return
     try {
-      if (type === 'app') await api.deleteApp(id)
-      else await api.deleteServer(id)
-      toast.add('success', 'Deleted')
+      if (type === 'app') {
+        const result = await api.deleteApp(id)
+        const retained = result?.retainedLogs
+        toast.add('success', typeof retained === 'number'
+          ? `Application deleted — ${retained} historical log entr${retained === 1 ? 'y' : 'ies'} retained`
+          : 'Application deleted')
+      } else {
+        await api.deleteServer(id)
+        toast.add('success', 'Server deleted')
+      }
       load()
     } catch (e) { toast.add('error', e.message) }
   }
