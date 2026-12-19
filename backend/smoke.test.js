@@ -192,7 +192,10 @@ test('logs: manual generation stores application_id/server_id as ObjectId (type 
   let appId;
   try {
     const fx = await mc.db('rtlms').collection('applications').insertOne({
-      name: 'type-pin-fixture', environment: 'test', created_at: new Date(),
+      // canonical field is app_name — the first version wrote 'name', which both
+      // polluted live data AND crashed the dashboard (undefined appName downstream
+      // of the performance aggregation — found in browser verification 2026-12-19)
+      app_name: 'type-pin-fixture', environment: 'test', created_at: new Date(),
     });
     appId = String(fx.insertedId);
   } catch (e) {
@@ -213,6 +216,12 @@ test('logs: manual generation stores application_id/server_id as ObjectId (type 
       `application_id stored as ${typeof doc.application_id} — regression to string typing`);
     assert.equal(String(doc.application_id), appId, 'application_id value mismatch');
   } finally {
+    // the fixture must leave zero trace: leftover rows pollute live analytics
+    // (this exact pollution white-screened the dashboard before cleanup existed)
+    try {
+      await mc.db('rtlms').collection('log_entries').deleteMany({ application_id: new ObjId(appId) });
+      await mc.db('rtlms').collection('applications').deleteOne({ _id: new ObjId(appId) });
+    } catch (_) { /* best-effort cleanup never masks the assertion outcome */ }
     await mc.close();
   }
 });

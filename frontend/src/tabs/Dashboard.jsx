@@ -130,7 +130,10 @@ function ServiceHealthRow({ app, max, index }) {
               : rate < 15 ? { bar: '#f59e0b', bg: 'bg-amber-400', text: 'text-amber-700', badge: 'bg-amber-50 border-amber-200', Icon: Minus }
               : { bar: '#ef4444', bg: 'bg-red-500', text: 'text-red-700', badge: 'bg-red-50 border-red-200', Icon: TrendingUp }
   const { Icon } = color
-  const shortName = app.appName.replace(/([a-z])([A-Z])/g, '$1 $2')
+  // appName can be undefined when an application row is malformed or its
+  // deletion left orphan logs in the aggregation — an unguarded replace()
+  // crashed the ENTIRE dashboard to a white page (verified live 2026-12-19).
+  const shortName = String(app.appName || 'Unknown').replace(/([a-z])([A-Z])/g, '$1 $2')
 
   return (
     <div className="flex items-center gap-3 py-2.5 border-b border-slate-50 last:border-0"
