@@ -117,9 +117,17 @@ app.delete('/api/applications/:id', async (req, res) => {
   try {
     const id = req.params.id;
     const filter = ObjectId.isValid(id) && id.length === 24 ? { _id: new ObjectId(id) } : { _id: id };
+    // Logs are historical records and are retained, not cascaded — but a
+    // bare {success:true} implied the application's data was gone. Report
+    // exactly what was retained so the operator is not misled.
+    const logFilter = { $or: [
+      { application_id: ObjectId.isValid(id) && id.length === 24 ? new ObjectId(id) : id },
+      { application_id: id },
+    ] };
+    const retainedLogs = await col('log_entries').countDocuments(logFilter);
     const result = await col('applications').deleteOne(filter);
     if (result.deletedCount === 0) return res.status(404).json({ error: 'Not found' });
-    res.json({ success: true });
+    res.json({ success: true, retainedLogs });
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
