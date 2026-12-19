@@ -877,6 +877,50 @@ async function startLogTicker() {
   console.log('Log ticker started — emitting every 3-8s');
 }
 
+// --- Automatic log retention ---
+// The ticker emits a log every 3-8s (~15k/day) and retention previously only
+// ran when someone manually fired the data_retention_cleanup trigger — the
+// demo database grew without bound until the free-tier 512MB filled and the
+// product died. Cap the collection at the newest 50k entries hourly; DEBUG
+// noise older than a day is pruned too, mirroring the manual trigger.
+const LOG_RETENTION_CAP = 50000;
+async function enforceLogRetention() {
+  try {
+    const debugCutoff = new Date(Date.now() - 24 * 60 * 60 * 1000);
+    const debugResult = await col('log_entries').deleteMany({ level: 'DEBUG', timestamp: { $lt: debugCutoff } });
+    const total = await col('log_entries').countDocuments();
+    let capped = 0;
+    if (total > LOG_RETENTION_CAP) {
+      const cutoffDoc = await col('log_entries')
+        .find()
+        .sort({ timestamp: -1 })
+        .skip(LOG_RETENTION_CAP)
+        .limit(1)
+        .project({ timestamp: 1 })
+        .next();
+      if (cutoffDoc) {
+        capped = (await col('log_entries').deleteMany({ timestamp: { $lt: cutoffDoc.timestamp } })).deletedCount || 0;
+      }
+    }
+    const alertCutoff = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+    const alertResult = await col('alerts').deleteMany({ status: 'ACKNOWLEDGED', created_at: { $lt: alertCutoff } });
+    const removed = (debugResult.deletedCount || 0) + capped + (alertResult.deletedCount || 0);
+    if (removed) console.log(`Retention sweep: removed ${debugResult.deletedCount || 0} old DEBUG log(s), ${capped} over-cap log(s), ${alertResult.deletedCount || 0} stale acknowledged alert(s)`);
+  } catch (err) {
+    console.error('Retention sweep error:', err.message);
+  }
+}
+
+let retentionStarted = false;
+function startRetentionSweep() {
+  if (retentionStarted) return;
+  retentionStarted = true;
+  const initial = setTimeout(enforceLogRetention, 2 * 60 * 1000);
+  const interval = setInterval(enforceLogRetention, 60 * 60 * 1000);
+  initial.unref?.();
+  interval.unref?.();
+}
+
 // --- WebSocket schedulers ---
 setInterval(async () => {
   try {
@@ -929,6 +973,7 @@ if (fs.existsSync(path.join(frontendDistPath, 'index.html'))) {
 connectDB().then(async () => {
   await migrateTimestamps();
   await startLogTicker();
+  startRetentionSweep();
   server.listen(PORT, () => {
     console.log(`RTLMS Backend running on http://localhost:${PORT}`);
   });
