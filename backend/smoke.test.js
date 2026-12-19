@@ -54,7 +54,10 @@ test('application CRUD roundtrip', async () => {
   const create = await fetch(`${BASE}/api/applications`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ name: 'smoke-test-app', status: 'healthy', description: 'temp' }),
+    // canonical field is app_name — this test itself historically wrote 'name',
+    // proof that the previously unvalidated endpoint accepted garbage-shaped
+    // writes even from the repo's own suite.
+    body: JSON.stringify({ app_name: 'smoke-test-app', status: 'healthy', description: 'temp' }),
   });
   assert.equal(create.status, 201);
   const created = await create.json();
@@ -63,7 +66,7 @@ test('application CRUD roundtrip', async () => {
 
   const list = await fetch(`${BASE}/api/applications`);
   const apps = await list.json();
-  assert.ok(apps.some(a => (a._id || a.id) === id || a.name === 'smoke-test-app'),
+  assert.ok(apps.some(a => (a._id || a.id) === id || a.app_name === 'smoke-test-app'),
     'created application not visible in list');
 
   const update = await fetch(`${BASE}/api/applications/${id}`, {

@@ -88,7 +88,14 @@ app.get('/api/applications', async (req, res) => {
 
 app.post('/api/applications', async (req, res) => {
   try {
-    const doc = { ...req.body, created_at: req.body.created_at || new Date().toISOString() };
+    // app_name is the display/aggregation identity everywhere downstream
+    // (analytics rows, alert messages, ticker text). A nameless application
+    // renders as undefined and once crashed the dashboard — the write side
+    // is where that class must be closed.
+    if (!req.body.app_name || !String(req.body.app_name).trim()) {
+      return res.status(400).json({ error: 'app_name is required' });
+    }
+    const doc = { ...req.body, app_name: String(req.body.app_name).trim(), created_at: req.body.created_at || new Date().toISOString() };
     const result = await col('applications').insertOne(doc);
     res.status(201).json({ ...doc, _id: result.insertedId });
   } catch (e) { res.status(500).json({ error: e.message }); }
@@ -124,7 +131,10 @@ app.get('/api/servers', async (req, res) => {
 
 app.post('/api/servers', async (req, res) => {
   try {
-    const doc = { ...req.body };
+    if (!req.body.hostname || !String(req.body.hostname).trim()) {
+      return res.status(400).json({ error: 'hostname is required' });
+    }
+    const doc = { ...req.body, hostname: String(req.body.hostname).trim() };
     const result = await col('servers').insertOne(doc);
     res.status(201).json({ ...doc, _id: result.insertedId });
   } catch (e) { res.status(500).json({ error: e.message }); }
