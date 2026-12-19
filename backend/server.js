@@ -403,7 +403,10 @@ app.post('/api/triggers/execute', async (req, res) => {
     // of MongoDB's aggregation framework to find which app+server combos
     // produce the most errors.
     if (triggerType === 'error_hotspot_analysis') {
-      const hours = parseInt(params.hours) || 48;
+      // Negative or absurd windows are meaningless; unbounded windows scan
+      // the entire retention history per request.
+      const rawHours = parseInt(params.hours);
+      const hours = Number.isFinite(rawHours) && rawHours > 0 ? Math.min(rawHours, 720) : 48;
       const since = new Date(Date.now() - hours * 3600000);
       const pipeline = [
         { $match: { level: 'ERROR', timestamp: { $gte: since } } },
