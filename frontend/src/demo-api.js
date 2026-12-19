@@ -322,7 +322,52 @@ export const demoApi = {
       return { success: true, message: `Browser-local $facet-style report produced level distribution, hourly density, top source IPs and per-service error rates for ${state.log_entries.length} indexed events.`, affected: state.log_entries.length }
     }
     if (type === 'data_retention_cleanup') {
-      return { success: true, message: 'Browser-local retention simulation complete: no persisted evidence was deleted; the static demo preserves its review dataset.', affected: 0 }
+      return mutate(state => {
+        const logDays = parseInt(body.params?.logDays) || 30
+        const alertDays = parseInt(body.params?.alertDays) || 7
+        const logCutoff = Date.now() - logDays * 86_400_000
+        const alertCutoff = Date.now() - alertDays * 86_400_000
+
+        const beforeLogCount = state.log_entries.length
+        state.log_entries = state.log_entries.filter(log => !(
+          log.level === 'DEBUG' && new Date(log.timestamp).getTime() < logCutoff
+        ))
+        const debugLogsRemoved = beforeLogCount - state.log_entries.length
+
+        const beforeAlertCount = state.alerts.length
+        state.alerts = state.alerts.filter(alert => !(
+          alert.status === 'ACKNOWLEDGED' && new Date(alert.created_at).getTime() < alertCutoff
+        ))
+        const alertsPurged = beforeAlertCount - state.alerts.length
+
+        const applicationIds = new Set(state.applications.map(app => app._id?.toString()))
+        let orphanedTagged = 0
+        state.log_entries = state.log_entries.map(log => {
+          if (!log.application_id || applicationIds.has(log.application_id.toString())) return log
+          const tags = Array.isArray(log.tags) ? log.tags : []
+          const alreadyTagged = log.metadata?.orphaned === true && tags.includes('orphaned')
+          if (alreadyTagged) return log
+          orphanedTagged += 1
+          return {
+            ...log,
+            tags: tags.includes('orphaned') ? tags : [...tags, 'orphaned'],
+            metadata: { ...(log.metadata || {}), orphaned: true },
+          }
+        })
+
+        const affected = debugLogsRemoved + alertsPurged + orphanedTagged
+        const summary = [
+          `DEBUG logs (>${logDays}d): ${debugLogsRemoved} removed`,
+          `Old alerts (>${alertDays}d): ${alertsPurged} purged`,
+          `Orphaned log refs: ${orphanedTagged} tagged`,
+        ].join('\n')
+        return {
+          success: true,
+          message: `Browser-local data retention cleanup complete:\n${summary}`,
+          affected,
+          data: { debugLogsRemoved, alertsPurged, orphanedTagged },
+        }
+      })
     }
     return { success: false, message: `Unknown trigger type: ${type}` }
   },
