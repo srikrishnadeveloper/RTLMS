@@ -252,7 +252,7 @@ export default function LogManagement({ toast, ws }) {
                 ) : null)}
                 <span className="text-xs text-slate-500 ml-1">{recentLogs.length} entries</span>
                 {ws?.connected && (
-                  <span className="text-[10px] font-semibold text-emerald-600 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">LIVE</span>
+                  <span className="text-[10px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">LIVE</span>
                 )}
                 <button onClick={refreshLogs} disabled={refreshing}
                   className="flex items-center gap-1 text-xs text-slate-500 hover:text-slate-700 transition-colors disabled:opacity-40">

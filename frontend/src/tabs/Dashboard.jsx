@@ -351,7 +351,7 @@ export default function Dashboard({ ws, toast }) {
                           })}
                         </div>
                       )}
-                      <p className="text-[10px] text-slate-500 font-mono">{timeAgo(a.last_triggered || a.created_at)}</p>
+                      <p className="text-[10px] text-slate-600 font-mono">{timeAgo(a.last_triggered || a.created_at)}</p>
                     </div>
                     {/* Action buttons */}
                     <div className="flex gap-1 shrink-0 self-end sm:ml-1 sm:self-auto">
@@ -386,7 +386,7 @@ export default function Dashboard({ ws, toast }) {
             </h2>
             <div className="flex items-center gap-2">
               {ws.connected && (
-                <span className="text-[10px] font-semibold text-emerald-600 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
+                <span className="text-[10px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
                   LIVE
                 </span>
               )}
@@ -409,7 +409,7 @@ export default function Dashboard({ ws, toast }) {
                   <div className="flex-1 min-w-0">
                     <p className="text-xs text-slate-800 truncate font-mono leading-relaxed">{l.message}</p>
                     <div className="flex items-center gap-2 mt-0.5">
-                      <p className="text-[10px] text-slate-500 font-mono tabular-nums">{timeAgo(l.timestamp)}</p>
+                      <p className="text-[10px] text-slate-600 font-mono tabular-nums">{timeAgo(l.timestamp)}</p>
                       {l.tags?.includes('simulated') && (
                         <span className="text-[9px] font-medium text-violet-500 bg-violet-50 border border-violet-100 px-1 rounded">sim</span>
                       )}

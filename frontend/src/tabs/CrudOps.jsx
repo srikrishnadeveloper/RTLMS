@@ -312,7 +312,7 @@ export default function CrudOps({ toast }) {
                       </div>
                     </div>
                     <h2 className="text-sm font-semibold text-slate-900 truncate mb-0.5">{serverLabel(s)}</h2>
-                    <p className="text-[10px] text-slate-500 font-mono truncate mb-3">{s.hostname}</p>
+                    <p className="text-[10px] text-slate-600 font-mono truncate mb-3">{s.hostname}</p>
                     <EnvBadge env={s.environment} />
                     {runningApps.length > 0 ? (
                       <div className="mt-3">
