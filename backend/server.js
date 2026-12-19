@@ -19,6 +19,20 @@ const DB_NAME = 'rtlms';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 // --- Middleware ---
+// Escape user input for literal substring search. Raw user input in a MongoDB
+// $regex is both an exactness bug (a user searching 'error[500]' gets regex
+// semantics, not their literal text) and a ReDoS vector — catastrophic-
+// backtracking patterns like (a+)+$ can hang the database engine.
+const escapeRegex = (value) => String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+// Clamp pagination: unbounded limits let any client pull the entire collection
+// in one request (memory and bandwidth exhaustion).
+const clampLimit = (raw, fallback, max = 500) => {
+  const parsed = parseInt(raw, 10);
+  if (!Number.isFinite(parsed) || parsed < 1) return fallback;
+  return Math.min(parsed, max);
+};
+
 app.use(cors({ origin: ['http://localhost:5173', 'http://localhost:3000'], credentials: true }));
 app.use(express.json());
 
@@ -177,7 +191,7 @@ app.patch('/api/alerts/:id', async (req, res) => {
 // --- Logs ---
 app.get('/api/logs/recent', async (req, res) => {
   try {
-    const limit = parseInt(req.query.limit) || 50;
+    const limit = clampLimit(req.query.limit, 50);
     const logs = await col('log_entries').find().sort({ timestamp: -1 }).limit(limit).toArray();
     res.json(logs);
   } catch (e) { res.status(500).json({ error: e.message }); }
@@ -220,8 +234,8 @@ app.get('/api/logs/filter', async (req, res) => {
       if (startDate) filter.timestamp.$gte = new Date(startDate);
       if (endDate) filter.timestamp.$lte = new Date(endDate);
     }
-    if (search) filter.message = { $regex: search, $options: 'i' };
-    const limit = parseInt(lim) || 100;
+    if (search) filter.message = { $regex: escapeRegex(search), $options: 'i' };
+    const limit = clampLimit(lim, 100);
     const logs = await col('log_entries').find(filter).sort({ timestamp: -1 }).limit(limit).toArray();
     res.json(logs);
   } catch (e) { res.status(500).json({ error: e.message }); }
