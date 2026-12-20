@@ -1,0 +1,37 @@
+// Static source guards for the accessibility primitives this app ships.
+// The mirror deployment serves whatever main contains — if someone edits
+// the skip link or reduced-motion CSS out, these pins fail before it ships.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const read = (p) => readFileSync(join(here, p), 'utf8');
+
+test('skip-navigation link is present in the app shell', () => {
+  const app = read('src/App.jsx');
+  assert.match(app, /skip-link/, 'skip-link class missing from App.jsx');
+  assert.match(app, /#main-content/, 'skip link must target #main-content');
+});
+
+test('main landmark carries the skip target id', () => {
+  const app = read('src/App.jsx');
+  assert.match(app, /id="main-content"/, 'main element missing id="main-content"');
+});
+
+test('skip-link focus styles exist in the stylesheet', () => {
+  const css = read('src/index.css');
+  assert.match(css, /\.skip-link:focus-visible/, 'skip-link focus-visible style missing');
+});
+
+test('reduced-motion protection is present', () => {
+  const css = read('src/index.css');
+  assert.match(css, /prefers-reduced-motion/, 'prefers-reduced-motion media query missing');
+});
+
+test('error boundary is mounted at the app root', () => {
+  const main = read('src/main.jsx');
+  assert.match(main, /ErrorBoundary/, 'ErrorBoundary not mounted in main.jsx');
+});
