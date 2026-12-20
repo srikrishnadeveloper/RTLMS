@@ -1,13 +1,36 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { api } from '../api'
 import { Plus, Pencil, Trash2, X, Server, AppWindow, Link2, Check } from 'lucide-react'
 
 // ── tiny UI primitives ──────────────────────────────────────────────────────
 function Modal({ open, onClose, title, children }) {
+  const panelRef = useRef(null)
+  useEffect(() => {
+    if (!open) return undefined
+    const restore = document.activeElement
+    const frame = requestAnimationFrame(() => {
+      const panel = panelRef.current
+      if (!panel) return
+      const focusable = panel.querySelector('input:not([type="hidden"]):not([disabled]), select:not([disabled]), textarea:not([disabled]), button:not([disabled]), [tabindex]:not([tabindex="-1"])')
+      ;(focusable || panel).focus()
+    })
+    const onKey = (e) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation()
+        onClose()
+      }
+    }
+    document.addEventListener('keydown', onKey)
+    return () => {
+      cancelAnimationFrame(frame)
+      document.removeEventListener('keydown', onKey)
+      if (restore && restore.focus) restore.focus()
+    }
+  }, [open, onClose])
   if (!open) return null
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4" onClick={onClose}>
-      <div role="dialog" aria-modal="true" aria-label={title} className="bg-white rounded-xl border border-slate-200 shadow-xl w-full max-w-lg animate-[scaleIn_0.15s_ease-out]" onClick={e => e.stopPropagation()}>
+      <div role="dialog" aria-modal="true" aria-label={title} ref={panelRef} tabIndex={-1} className="bg-white rounded-xl border border-slate-200 shadow-xl w-full max-w-lg animate-[scaleIn_0.15s_ease-out]" onClick={e => e.stopPropagation()}>
         <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100">
           <h2 className="text-sm font-semibold text-slate-900">{title}</h2>
           <button onClick={onClose} aria-label="Close dialog" className="text-slate-500 hover:text-slate-600 transition-colors"><X size={18} /></button>
