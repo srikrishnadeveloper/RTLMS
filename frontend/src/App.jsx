@@ -31,6 +31,8 @@ export default function App() {
 
   return (
     <div className="rtlms-shell min-h-screen">
+      {/* WCAG 2.4.1: keyboard operators must not tab through the whole nav per tab switch */}
+      <a href="#main-content" className="skip-link">Skip to main content</a>
       <header className="rtlms-topline sticky top-0 z-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6">
           <div className="flex items-center justify-between gap-3 h-16">
@@ -69,7 +71,7 @@ export default function App() {
         </div>
       </header>
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6">
+      <main id="main-content" tabIndex={-1} className="max-w-7xl mx-auto px-4 sm:px-6 py-6">
         {renderTab()}
       </main>
 
