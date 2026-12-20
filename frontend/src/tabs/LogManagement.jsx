@@ -512,7 +512,7 @@ function LogRow({ l, rowKey, expanded, setExpanded, apps, servers }) {
           {l.stack_trace && (
             <div>
               <span className="text-xs text-slate-500 block mb-1">Stack Trace</span>
-              <pre className="bg-white border border-red-100 rounded-md p-3 text-[11px] text-red-600 font-mono overflow-x-auto whitespace-pre-wrap">{l.stack_trace}</pre>
+              <pre className="bg-white border border-red-100 rounded-md p-3 text-[11px] text-red-600 font-mono overflow-x-auto whitespace-pre-wrap" tabIndex={0}>{l.stack_trace}</pre>
             </div>
           )}
 

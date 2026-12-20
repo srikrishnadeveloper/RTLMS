@@ -255,7 +255,7 @@ export default function Dashboard({ ws, toast }) {
       </section>
 
       {/* Stats */}
-      <div className="flex gap-3 overflow-x-auto pb-1 sm:grid sm:grid-cols-3 lg:grid-cols-5 sm:gap-4 sm:overflow-visible sm:pb-0">
+      <div className="flex gap-3 overflow-x-auto pb-1 sm:grid sm:grid-cols-3 lg:grid-cols-5 sm:gap-4 sm:overflow-visible sm:pb-0" tabIndex={0} role="region" aria-label="Incident statistics">
         {STATS.map(s => (
           <div key={s.key} className="min-w-[8.75rem] shrink-0 sm:min-w-0"><StatCard label={s.label} value={data?.[s.key]} icon={s.icon} color={s.color} bg={s.bg} /></div>
         ))}

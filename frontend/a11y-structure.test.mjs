@@ -43,3 +43,13 @@ test('error boundary is mounted at the app root', () => {
   const main = read('src/main.jsx');
   assert.match(main, /ErrorBoundary/, 'ErrorBoundary not mounted in main.jsx');
 });
+
+test('horizontally scrollable regions are keyboard-focusable (axe scrollable-region-focusable)', () => {
+  // axe-proven in production: the mobile stats strip and stack-trace pre
+  // scrolled on touch but stranded keyboard users entirely.
+  const dashboard = read('src/tabs/Dashboard.jsx');
+  assert.match(dashboard, /overflow-x-auto[^>]*tabIndex=\{0\}/, 'stats strip focusable');
+  assert.match(dashboard, /aria-label="Incident statistics"/, 'stats strip named');
+  const logs = read('src/tabs/LogManagement.jsx');
+  assert.match(logs, /whitespace-pre-wrap" tabIndex=\{0\}/, 'stack trace scroll region focusable');
+});
