@@ -21,6 +21,14 @@ test('main landmark carries the skip target id', () => {
   assert.match(app, /id="main-content"/, 'main element missing id="main-content"');
 });
 
+test('skip target is focusable — id without tabIndex strands activation on <body>', () => {
+  // Production-proven defect class: an anchor target without tabIndex={-1}
+  // never receives focus, so the skip link scrolls but keyboard users stay
+  // stranded in the navigation shell.
+  const app = read('src/App.jsx');
+  assert.match(app, /id="main-content"[^>]*tabIndex/, 'main#main-content missing tabIndex={-1} — skip activation cannot move focus');
+});
+
 test('skip-link focus styles exist in the stylesheet', () => {
   const css = read('src/index.css');
   assert.match(css, /\.skip-link:focus-visible/, 'skip-link focus-visible style missing');
