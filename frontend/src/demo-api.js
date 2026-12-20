@@ -353,8 +353,14 @@ export const demoApi = {
         }
         groups.set(key, group)
       }
-      const hotspots = [...groups.values()]
-        .sort((a, b) => b.count - a.count || b.latest - a.latest)
+      // Count every in-window error BEFORE capping the display — the headline
+      // used to sum only the five displayed hotspots, so an operator reading
+      // "Found 5 errors" could be looking at 7+ real ones. Understatement is
+      // the dangerous direction in an incident tool.
+      const allGroups = [...groups.values()].sort((a, b) => b.count - a.count || b.latest - a.latest)
+      const totalErrors = allGroups.reduce((sum, group) => sum + group.count, 0)
+      const totalHotspots = allGroups.length
+      const hotspots = allGroups
         .slice(0, 5)
         .map(group => ({
           application: state.applications.find(app => idEq(app._id, group.applicationId))?.app_name || 'Unknown',
@@ -363,12 +369,11 @@ export const demoApi = {
           latestError: new Date(group.latest).toISOString(),
           sampleMessage: group.sampleMessage,
         }))
-      const totalErrors = hotspots.reduce((sum, hotspot) => sum + hotspot.errorCount, 0)
       const details = hotspots.map((hotspot, index) => `#${index + 1} ${hotspot.application} @ ${hotspot.server} → ${hotspot.errorCount} errors`).join('\n')
       return {
         success: true,
         message: hotspots.length
-          ? `Found ${totalErrors} errors across ${hotspots.length} hotspots in last ${hours}h:\n${details}`
+          ? `Found ${totalErrors} error${totalErrors === 1 ? '' : 's'} across ${totalHotspots} hotspot${totalHotspots === 1 ? '' : 's'} in last ${hours}h${totalHotspots > 5 ? ` — top 5 of ${totalHotspots} shown` : ''}:\n${details}`
           : `No errors found in the last ${hours}h`,
         affected: totalErrors,
         data: hotspots,
