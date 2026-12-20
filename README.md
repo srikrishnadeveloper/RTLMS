@@ -59,9 +59,10 @@ Open `http://localhost:5303/` after building. For frontend development, run `npm
 ```bash
 cd frontend
 npm run build
+npm test   # demo-bus exactness suite — aggregation counts, truncation honesty, runbook contracts
 ```
 
-There is no automated test suite yet. Browser verification should cover the dashboard, resource CRUD, log generation/filtering, MongoDB console and operations runbooks.
+The demo-bus exactness suite (`demo-api-exactness.test.mjs`) pins the browser-local demo's arithmetic and truncation disclosure. Browser verification should additionally cover the dashboard, resource CRUD, log generation/filtering, MongoDB console and operations runbooks.
 
 ## Safety
 
