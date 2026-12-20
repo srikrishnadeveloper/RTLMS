@@ -30,6 +30,11 @@ esac
 echo "== building $TARGET =="
 (cd "$BUILD_DIR" && eval "$BUILD_CMD" 2>&1 | tail -1)
 
+# Appwrite's build runtime caches downloads by URL — re-uploading clobbered
+# content at the same asset name can deploy the STALE cached copy. Always
+# ship a commit-suffixed asset name so every deployment is a cache miss.
+SHA=$(git -C "$BUILD_DIR" rev-parse --short HEAD 2>/dev/null || echo manual)
+ASSET="${ASSET%.tar.gz}-$SHA.tar.gz"
 TARBALL="/tmp/$ASSET"
 tar -czf "$TARBALL" -C "$BUILD_DIR/$DIST" .
 SIZE=$(stat -c%s "$TARBALL")
