@@ -463,13 +463,14 @@ export const demoApi = {
       const warnPct = stats.total ? ((stats.warns / stats.total) * 100).toFixed(1) : 0
       const levels = byLevel.map(row => `${row._id}: ${row.count}`).join(', ')
       const peakHour = byHour.reduce((max, row) => row.count > (max?.count || 0) ? row : max, null)
+      const distinctSources = sourceCounts.size
       const topIPs = topSources.map(row => `${row._id} (${row.count})`).join(', ')
       return {
         success: true,
         message: `${hours}h Report — ${stats.total} logs | Error rate: ${errPct}% | Warn rate: ${warnPct}%\n` +
                  `Breakdown: ${levels}\n` +
                  `Peak hour: ${peakHour ? `${peakHour._id}:00 UTC (${peakHour.count} logs, ${peakHour.errors} errors)` : 'N/A'}\n` +
-                 `Top IPs: ${topIPs || 'N/A'}`,
+                 `Top IPs: ${topIPs || 'N/A'}${distinctSources > 5 ? ` — 5 of ${distinctSources} distinct sources shown` : ''}`,
         affected: stats.total,
         data: report,
       }

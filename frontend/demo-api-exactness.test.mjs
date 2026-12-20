@@ -72,3 +72,41 @@ test('hotspot headline never understates — errors beyond the top-5 display cap
   assert.equal(result.data.length, 5, 'display still caps at five')
   assert.match(result.message, /top 5 of 7 shown/, 'truncation is disclosed honestly')
 })
+
+test('report window discloses truncation when distinct sources exceed the top-5 cap', async () => {
+  // Probe-first methodology: before the fix this message named five IPs and
+  // stayed silent about the rest — in an incident report, invisible sources
+  // are invisible attackers/hosts. The label now carries the honest fraction.
+  await demoApi.dashboard()
+  const key = 'rtlms.browser-local-demo.v3'
+  const state = JSON.parse(localStorage.getItem(key))
+  const app = state.applications[0]
+  const server = state.servers[0]
+  const now = Date.now()
+  state.log_entries = Array.from({ length: 8 }, (_, i) => ({
+    _id: `ip${i}`, level: 'INFO', timestamp: new Date(now - 1800_000).toISOString(),
+    application_id: app._id, server_id: server._id, message: `probe ${i}`, source_ip: `10.0.0.${i}`,
+  }))
+  state.alerts = []
+  localStorage.setItem(key, JSON.stringify(state))
+  const res = await demoApi.trigger({ triggerType: 'service_health_report', params: { hours: '1' } })
+  assert.equal(res.success, true)
+  assert.match(res.message, /5 of 8 distinct sources shown/, res.message)
+})
+
+test('report window stays silent about truncation when all sources fit', async () => {
+  await demoApi.dashboard()
+  const key = 'rtlms.browser-local-demo.v3'
+  const state = JSON.parse(localStorage.getItem(key))
+  const app = state.applications[0]
+  const server = state.servers[0]
+  state.log_entries = Array.from({ length: 3 }, (_, i) => ({
+    _id: `ip${i}`, level: 'INFO', timestamp: new Date(Date.now() - 1800_000).toISOString(),
+    application_id: app._id, server_id: server._id, message: `probe ${i}`, source_ip: `10.0.0.${i}`,
+  }))
+  state.alerts = []
+  localStorage.setItem(key, JSON.stringify(state))
+  const res = await demoApi.trigger({ triggerType: 'service_health_report', params: { hours: '1' } })
+  assert.equal(res.success, true)
+  assert.ok(!res.message.includes('distinct sources shown'), res.message)
+})
