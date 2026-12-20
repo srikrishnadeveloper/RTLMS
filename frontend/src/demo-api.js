@@ -1,5 +1,8 @@
 export const STATIC_DEMO = typeof window !== 'undefined' && (
-  window.location.hostname.endsWith('.vercel.app') || import.meta.env.VITE_RTLMS_STATIC_DEMO === '1'
+  window.location.hostname.endsWith('.vercel.app')
+  // the Appwrite mirror is a static-only host — no /api backend exists there either
+  || window.location.hostname.endsWith('.appwrite.network')
+  || import.meta.env.VITE_RTLMS_STATIC_DEMO === '1'
 )
 
 const KEY = 'rtlms.browser-local-demo.v3'
