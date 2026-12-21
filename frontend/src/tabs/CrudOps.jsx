@@ -148,7 +148,16 @@ export default function CrudOps({ toast }) {
   const close = () => setModal(null)
   const toggleSel = (id) => setSelIds(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id])
 
+  const savingRef = useRef(false)
+
   const save = async () => {
+    // Validation before the latch — a failed form must never strand the ref.
+    if (modal.type === 'app' && !form.app_name?.trim()) { toast.add('error', 'App name is required'); return }
+    if (modal.type !== 'app' && !form.hostname?.trim()) { toast.add('error', 'Hostname is required'); return }
+    // Synchronous latch: rapid double-clicks both enter the async body before
+    // any state flush, duplicating the create/update mutation.
+    if (savingRef.current) return
+    savingRef.current = true
     try {
       if (modal.type === 'app') {
         const body = { app_name: form.app_name?.trim(), environment: form.environment, server_ids: selIds }
@@ -178,6 +187,7 @@ export default function CrudOps({ toast }) {
       toast.add('success', `${modal.type === 'app' ? 'Application' : 'Server'} ${modal.mode === 'create' ? 'created' : 'updated'}`)
       close(); load()
     } catch (e) { toast.add('error', e.message) }
+    finally { savingRef.current = false }
   }
 
   const del = async (type, id) => {
