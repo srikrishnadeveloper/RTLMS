@@ -48,6 +48,14 @@ async function connectDB() {
 
 function col(name) { return db.collection(name); }
 
+// Update-field filter: client keys flow into $set verbatim, so an operator
+// key (`$where`), a dot-path (`a.b` reaching unintended nested fields), or a
+// prototype-mutating name would write outside the operator's intent. Reject
+// them as client errors instead of silently writing corrupt shapes.
+function unsafeUpdateKey(k) {
+  return k.startsWith('$') || k.includes('.') || k === '__proto__' || k === 'constructor' || k === 'prototype';
+}
+
 // --- WebSocket ---
 function broadcast(topic, data) {
   const msg = JSON.stringify({ topic, data });
@@ -106,7 +114,11 @@ app.put('/api/applications/:id', async (req, res) => {
     const id = req.params.id;
     const filter = ObjectId.isValid(id) && id.length === 24 ? { _id: new ObjectId(id) } : { _id: id };
     const update = {};
-    for (const [k, v] of Object.entries(req.body)) { if (v != null && k !== '_id') update[k] = v; }
+    for (const [k, v] of Object.entries(req.body)) {
+      if (k === '_id') continue;
+      if (unsafeUpdateKey(k)) return res.status(400).json({ error: `Field name not allowed: ${k}` });
+      if (v != null) update[k] = v;
+    }
     const result = await col('applications').findOneAndUpdate(filter, { $set: update }, { returnDocument: 'after' });
     if (!result) return res.status(404).json({ error: 'Not found' });
     res.json(result);
@@ -153,7 +165,11 @@ app.put('/api/servers/:id', async (req, res) => {
     const id = req.params.id;
     const filter = ObjectId.isValid(id) && id.length === 24 ? { _id: new ObjectId(id) } : { _id: id };
     const update = {};
-    for (const [k, v] of Object.entries(req.body)) { if (v != null && k !== '_id') update[k] = v; }
+    for (const [k, v] of Object.entries(req.body)) {
+      if (k === '_id') continue;
+      if (unsafeUpdateKey(k)) return res.status(400).json({ error: `Field name not allowed: ${k}` });
+      if (v != null) update[k] = v;
+    }
     const result = await col('servers').findOneAndUpdate(filter, { $set: update }, { returnDocument: 'after' });
     if (!result) return res.status(404).json({ error: 'Not found' });
     res.json(result);

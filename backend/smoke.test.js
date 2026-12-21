@@ -312,3 +312,33 @@ test('triggers: retention cleanup rejects explicit invalid day windows before mu
     await mc.close();
   }
 });
+
+test('update endpoints reject operator/dot-path/prototype keys as client errors', async () => {
+  const create = await fetch(`${BASE}/api/applications`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ app_name: 'keyguard-test-app', status: 'healthy' }),
+  });
+  assert.equal(create.status, 201);
+  const created = await create.json();
+  const id = created._id || created.id;
+  try {
+    for (const bad of ['$where', 'meta.nested', '__proto__', 'constructor']) {
+      const res = await fetch(`${BASE}/api/applications/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ [bad]: 'injected' }),
+      });
+      assert.equal(res.status, 400, `key ${bad} must be rejected as a client error, got ${res.status}`);
+    }
+    // legitimate updates still work after the guard
+    const ok = await fetch(`${BASE}/api/applications/${id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status: 'degraded' }),
+    });
+    assert.ok([200, 204].includes(ok.status), `legitimate update must survive the guard, got ${ok.status}`);
+  } finally {
+    await fetch(`${BASE}/api/applications/${id}`, { method: 'DELETE' });
+  }
+});
