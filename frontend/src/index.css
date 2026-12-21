@@ -140,6 +140,8 @@ textarea:focus-visible {
   font-weight: 650;
 }
 
+.rtlms-connection-short { display: none; }
+
 .rtlms-connection.is-live {
   color: #067647;
   border: 1px solid #a6f4c5;
@@ -327,7 +329,8 @@ textarea:focus-visible {
 
 @media (max-width: 520px) {
   .rtlms-nav-button { padding: 0.43rem 0.5rem; font-size: 0.7rem; }
-  .rtlms-connection span { display: none; }
+  .rtlms-connection-full { display: none; }
+  .rtlms-connection-short { display: inline; }
   .rtlms-wave { height: 3.1rem; }
   .rtlms-signal-scale { grid-template-columns: repeat(2, auto); }
 }

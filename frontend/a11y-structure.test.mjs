@@ -53,3 +53,15 @@ test('horizontally scrollable regions are keyboard-focusable (axe scrollable-reg
   const logs = read('src/tabs/LogManagement.jsx');
   assert.match(logs, /whitespace-pre-wrap" tabIndex=\{0\}/, 'stack trace scroll region focusable');
 });
+
+test('mobile connection state keeps an explicit demo/live boundary label', () => {
+  // Production mobile audit: hiding the whole text left only a wifi glyph, so
+  // small screens no longer disclosed that the static host is browser-local.
+  const app = read('src/App.jsx');
+  assert.match(app, /rtlms-connection-full/, 'full connection label missing');
+  assert.match(app, /rtlms-connection-short/, 'short mobile connection label missing');
+  assert.match(app, /ws\.demo \? 'demo' : 'live'/, 'short label must distinguish demo from live');
+  const css = read('src/index.css');
+  assert.match(css, /@media \(max-width: 520px\)[\s\S]*?\.rtlms-connection-full \{ display: none; \}/, 'mobile full label must collapse');
+  assert.match(css, /@media \(max-width: 520px\)[\s\S]*?\.rtlms-connection-short \{ display: inline; \}/, 'mobile short label must remain visible');
+});

@@ -65,7 +65,8 @@ export default function App() {
 
             <div className={`rtlms-connection ${ws.connected ? 'is-live' : 'is-offline'}`}>
               {ws.connected ? <Wifi size={12} /> : <WifiOff size={12} />}
-              <span>{ws.connected ? (ws.demo ? 'browser-local demo' : 'live bus') : 'offline'}</span>
+              <span className="rtlms-connection-full">{ws.connected ? (ws.demo ? 'browser-local demo' : 'live bus') : 'offline'}</span>
+              <span className="rtlms-connection-short">{ws.connected ? (ws.demo ? 'demo' : 'live') : 'offline'}</span>
             </div>
           </div>
         </div>
