@@ -58,19 +58,20 @@ const TRIGGERS = [
 
 export default function Triggers({ toast }) {
   const [results, setResults] = useState({})
-  const [running, setRunning] = useState(null)
+  const [runningIds, setRunningIds] = useState(() => new Set())
   const [params,  setParams]  = useState({})
 
   // Synchronous per-trigger latch registry: these runbooks execute real
   // mutations (bulk writes, retention cleanup). The state-driven disable
   // flushes too late — rapid double-clicks both enter the async body and
-  // the mutation runs twice. `running` stays for the visual state only.
+  // the mutation runs twice. `runningIds` is visual state only; the ref is
+  // the actual mutation boundary.
   const runningRef = useRef(new Set())
 
   const run = async (trigger) => {
     if (runningRef.current.has(trigger.id)) return
     runningRef.current.add(trigger.id)
-    setRunning(trigger.id)
+    setRunningIds(prev => new Set(prev).add(trigger.id))
     try {
       const body = { triggerType: trigger.id }
       if (trigger.params.length) {
@@ -85,7 +86,11 @@ export default function Triggers({ toast }) {
       toast.add('error', e.message)
     }
     runningRef.current.delete(trigger.id)
-    setRunning(null)
+    setRunningIds(prev => {
+      const next = new Set(prev)
+      next.delete(trigger.id)
+      return next
+    })
   }
 
   return (
@@ -98,7 +103,7 @@ export default function Triggers({ toast }) {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
         {TRIGGERS.map(t => {
           const res = results[t.id]
-          const isRunning = running === t.id
+          const isRunning = runningIds.has(t.id)
           return (
             <Card key={t.id} className="flex flex-col overflow-hidden">
               {/* Top accent */}

@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "test": "node --test demo-api.test.mjs demo-api-exactness.test.mjs a11y-structure.test.mjs csv.test.mjs",
+    "test": "node --test demo-api.test.mjs demo-api-exactness.test.mjs a11y-structure.test.mjs csv.test.mjs runbook-state.test.mjs",
     "preview": "vite preview"
   },
   "devDependencies": {
