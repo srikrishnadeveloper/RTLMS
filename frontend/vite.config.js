@@ -7,7 +7,9 @@ import { execSync } from 'child_process'
 // freshness is verifiable with one curl instead of invisible.
 function buildCommit() {
   try {
-    return execSync('git rev-parse --short=10 HEAD', { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim()
+    const sha = execSync('git rev-parse --short=10 HEAD', { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim()
+    const dirty = execSync('git status --porcelain', { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim()
+    return dirty ? `${sha}-dirty` : sha
   } catch {
     return 'unknown'
   }
