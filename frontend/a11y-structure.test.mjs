@@ -64,4 +64,6 @@ test('mobile connection state keeps an explicit demo/live boundary label', () =>
   const css = read('src/index.css');
   assert.match(css, /@media \(max-width: 520px\)[\s\S]*?\.rtlms-connection-full \{ display: none; \}/, 'mobile full label must collapse');
   assert.match(css, /@media \(max-width: 520px\)[\s\S]*?\.rtlms-connection-short \{ display: inline; \}/, 'mobile short label must remain visible');
+  assert.match(css, /@media \(max-width: 520px\)[\s\S]*?\.rtlms-nav-button span \{ display: none; \}/, 'mobile nav labels must collapse so the brand does not truncate');
+  assert.match(app, /flex items-center gap-3 shrink-0/, 'brand lockup must not shrink into truncated text');
 });

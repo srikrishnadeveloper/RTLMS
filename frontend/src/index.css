@@ -329,6 +329,7 @@ textarea:focus-visible {
 
 @media (max-width: 520px) {
   .rtlms-nav-button { padding: 0.43rem 0.5rem; font-size: 0.7rem; }
+  .rtlms-nav-button span { display: none; }
   .rtlms-connection-full { display: none; }
   .rtlms-connection-short { display: inline; }
   .rtlms-wave { height: 3.1rem; }
