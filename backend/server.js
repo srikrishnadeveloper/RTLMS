@@ -77,13 +77,13 @@ app.get('/api/dashboard/overview', async (req, res) => {
       ]).toArray()
     ]);
     res.json({ applications, servers, totalLogs, activeAlerts, recentErrors, serversByDatacenter: serversByDc });
-  } catch (e) { res.status(500).json({ error: e.message }); }
+  } catch (e) { console.error('Failed to fetch dashboard:', e); res.status(500).json({ error: 'Failed to fetch dashboard' }); }
 });
 
 // --- Applications CRUD ---
 app.get('/api/applications', async (req, res) => {
   try { res.json(await col('applications').find().toArray()); }
-  catch (e) { res.status(500).json({ error: e.message }); }
+  catch (e) { console.error('Failed to fetch applications:', e); res.status(500).json({ error: 'Failed to fetch applications' }); }
 });
 
 app.post('/api/applications', async (req, res) => {
@@ -98,7 +98,7 @@ app.post('/api/applications', async (req, res) => {
     const doc = { ...req.body, app_name: String(req.body.app_name).trim(), created_at: req.body.created_at || new Date().toISOString() };
     const result = await col('applications').insertOne(doc);
     res.status(201).json({ ...doc, _id: result.insertedId });
-  } catch (e) { res.status(500).json({ error: e.message }); }
+  } catch (e) { console.error('Failed to create applications:', e); res.status(500).json({ error: 'Failed to create applications' }); }
 });
 
 app.put('/api/applications/:id', async (req, res) => {
@@ -110,7 +110,7 @@ app.put('/api/applications/:id', async (req, res) => {
     const result = await col('applications').findOneAndUpdate(filter, { $set: update }, { returnDocument: 'after' });
     if (!result) return res.status(404).json({ error: 'Not found' });
     res.json(result);
-  } catch (e) { res.status(500).json({ error: e.message }); }
+  } catch (e) { console.error('Failed to update applications:', e); res.status(500).json({ error: 'Failed to update applications' }); }
 });
 
 app.delete('/api/applications/:id', async (req, res) => {
@@ -128,13 +128,13 @@ app.delete('/api/applications/:id', async (req, res) => {
     const result = await col('applications').deleteOne(filter);
     if (result.deletedCount === 0) return res.status(404).json({ error: 'Not found' });
     res.json({ success: true, retainedLogs });
-  } catch (e) { res.status(500).json({ error: e.message }); }
+  } catch (e) { console.error('Failed to delete applications:', e); res.status(500).json({ error: 'Failed to delete applications' }); }
 });
 
 // --- Servers CRUD ---
 app.get('/api/servers', async (req, res) => {
   try { res.json(await col('servers').find().toArray()); }
-  catch (e) { res.status(500).json({ error: e.message }); }
+  catch (e) { console.error('Failed to fetch servers:', e); res.status(500).json({ error: 'Failed to fetch servers' }); }
 });
 
 app.post('/api/servers', async (req, res) => {
@@ -145,7 +145,7 @@ app.post('/api/servers', async (req, res) => {
     const doc = { ...req.body, hostname: String(req.body.hostname).trim() };
     const result = await col('servers').insertOne(doc);
     res.status(201).json({ ...doc, _id: result.insertedId });
-  } catch (e) { res.status(500).json({ error: e.message }); }
+  } catch (e) { console.error('Failed to create servers:', e); res.status(500).json({ error: 'Failed to create servers' }); }
 });
 
 app.put('/api/servers/:id', async (req, res) => {
@@ -157,7 +157,7 @@ app.put('/api/servers/:id', async (req, res) => {
     const result = await col('servers').findOneAndUpdate(filter, { $set: update }, { returnDocument: 'after' });
     if (!result) return res.status(404).json({ error: 'Not found' });
     res.json(result);
-  } catch (e) { res.status(500).json({ error: e.message }); }
+  } catch (e) { console.error('Failed to update servers:', e); res.status(500).json({ error: 'Failed to update servers' }); }
 });
 
 app.delete('/api/servers/:id', async (req, res) => {
@@ -167,18 +167,18 @@ app.delete('/api/servers/:id', async (req, res) => {
     const result = await col('servers').deleteOne(filter);
     if (result.deletedCount === 0) return res.status(404).json({ error: 'Not found' });
     res.json({ success: true });
-  } catch (e) { res.status(500).json({ error: e.message }); }
+  } catch (e) { console.error('Failed to delete servers:', e); res.status(500).json({ error: 'Failed to delete servers' }); }
 });
 
 // --- Alerts ---
 app.get('/api/alerts', async (req, res) => {
   try { res.json(await col('alerts').find({ status: 'ACTIVE' }).sort({ created_at: -1 }).toArray()); }
-  catch (e) { res.status(500).json({ error: e.message }); }
+  catch (e) { console.error('Failed to fetch alerts:', e); res.status(500).json({ error: 'Failed to fetch alerts' }); }
 });
 
 app.get('/api/alerts/all', async (req, res) => {
   try { res.json(await col('alerts').find().sort({ created_at: -1 }).toArray()); }
-  catch (e) { res.status(500).json({ error: e.message }); }
+  catch (e) { console.error('Failed to fetch alerts:', e); res.status(500).json({ error: 'Failed to fetch alerts' }); }
 });
 
 app.patch('/api/alerts/acknowledge-all', async (req, res) => {
@@ -186,7 +186,7 @@ app.patch('/api/alerts/acknowledge-all', async (req, res) => {
     await col('alerts').updateMany({ status: 'ACTIVE' }, { $set: { status: 'ACKNOWLEDGED', acknowledged_at: new Date() } });
     broadcast('alerts', []);
     res.json({ success: true });
-  } catch (e) { res.status(500).json({ error: e.message }); }
+  } catch (e) { console.error('Failed to update alerts:', e); res.status(500).json({ error: 'Failed to update alerts' }); }
 });
 
 app.patch('/api/alerts/:id', async (req, res) => {
@@ -203,7 +203,7 @@ app.patch('/api/alerts/:id', async (req, res) => {
     const active = await col('alerts').find({ status: 'ACTIVE' }).sort({ created_at: -1 }).toArray();
     broadcast('alerts', active);
     res.json({ success: true });
-  } catch (e) { res.status(500).json({ error: e.message }); }
+  } catch (e) { console.error('Failed to update alerts:', e); res.status(500).json({ error: 'Failed to update alerts' }); }
 });
 
 // --- Logs ---
@@ -212,7 +212,7 @@ app.get('/api/logs/recent', async (req, res) => {
     const limit = clampLimit(req.query.limit, 50);
     const logs = await col('log_entries').find().sort({ timestamp: -1 }).limit(limit).toArray();
     res.json(logs);
-  } catch (e) { res.status(500).json({ error: e.message }); }
+  } catch (e) { console.error('Failed to fetch logs:', e); res.status(500).json({ error: 'Failed to fetch logs' }); }
 });
 
 app.get('/api/logs/by-level', async (req, res) => {
@@ -227,7 +227,7 @@ app.get('/api/logs/by-level', async (req, res) => {
     }
     // Return as array format matching the Spring Boot response
     res.json(counts.map(c => ({ _id: c._id, count: c.count })));
-  } catch (e) { res.status(500).json({ error: e.message }); }
+  } catch (e) { console.error('Failed to fetch logs:', e); res.status(500).json({ error: 'Failed to fetch logs' }); }
 });
 
 app.get('/api/logs/filter', async (req, res) => {
@@ -262,7 +262,7 @@ app.get('/api/logs/filter', async (req, res) => {
     const limit = clampLimit(lim, 100);
     const logs = await col('log_entries').find(filter).sort({ timestamp: -1 }).limit(limit).toArray();
     res.json(logs);
-  } catch (e) { res.status(500).json({ error: e.message }); }
+  } catch (e) { console.error('Failed to fetch logs:', e); res.status(500).json({ error: 'Failed to fetch logs' }); }
 });
 
 app.post('/api/logs/generate', async (req, res) => {
@@ -298,7 +298,7 @@ app.post('/api/logs/generate', async (req, res) => {
     const recent = await col('log_entries').find().sort({ timestamp: -1 }).limit(10).toArray();
     broadcast('logs', recent);
     res.json({ success: true, log: doc });
-  } catch (e) { res.status(500).json({ error: e.message }); }
+  } catch (e) { console.error('Failed to generate logs:', e); res.status(500).json({ error: 'Failed to generate logs' }); }
 });
 
 // --- Test: flood ERROR logs to trigger threshold alerts ---
@@ -373,7 +373,7 @@ app.post('/api/test/flood', async (req, res) => {
     }
 
     res.json({ success: true, app: targetApp.app_name, logsInserted: count, errorCountIn5min: cnt, alertsTriggered: triggered });
-  } catch (e) { res.status(500).json({ error: e.message }); }
+  } catch (e) { console.error('Failed to run flood test:', e); res.status(500).json({ error: 'Failed to run flood test' }); }
 });
 
 // --- Analytics ---
@@ -396,7 +396,7 @@ app.get('/api/analytics/performance', async (req, res) => {
       });
     }
     res.json(metrics);
-  } catch (e) { res.status(500).json({ error: e.message }); }
+  } catch (e) { console.error('Failed to fetch analytics:', e); res.status(500).json({ error: 'Failed to fetch analytics' }); }
 });
 
 // --- Triggers ---
@@ -621,7 +621,7 @@ app.post('/api/triggers/execute', async (req, res) => {
     } else {
       res.json({ success: false, message: `Unknown trigger type: ${triggerType}` });
     }
-  } catch (e) { res.status(500).json({ error: e.message }); }
+  } catch (e) { console.error('Failed to execute trigger:', e); res.status(500).json({ error: 'Failed to execute trigger' }); }
 });
 
 // --- MongoDB Console ---
@@ -652,7 +652,7 @@ app.post('/api/mongodb/execute', async (req, res) => {
     } else {
       res.json({ error: 'Unsupported command. Use db.<collection>.find(), findOne(), or count()' });
     }
-  } catch (e) { res.status(500).json({ error: e.message }); }
+  } catch (e) { console.error('Failed to execute mongodb operation:', e); res.status(500).json({ error: 'Failed to execute mongodb operation' }); }
 });
 
 // --- Realtime Log Ticker ---
