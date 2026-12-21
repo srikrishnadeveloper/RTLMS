@@ -35,7 +35,7 @@ export default function App() {
       <a href="#main-content" className="skip-link">Skip to main content</a>
       <header className="rtlms-topline sticky top-0 z-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6">
-          <div className="flex items-center justify-between gap-3 h-16">
+          <div className="rtlms-header-row flex items-center justify-between gap-3 h-16">
             <div className="flex items-center gap-3 shrink-0">
               <div className="rtlms-brand-mark" aria-hidden="true">
                 <span />
