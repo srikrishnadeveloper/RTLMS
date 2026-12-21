@@ -233,19 +233,25 @@ app.get('/api/logs/by-level', async (req, res) => {
 app.get('/api/logs/filter', async (req, res) => {
   try {
     const { level, application, server: srv, startDate, endDate, search, limit: lim } = req.query;
+    // Query-string scalars must be coerced before entering filters: with the
+    // extended query parser, `?level[$ne]=x` arrives as an OBJECT, and passing
+    // it through verbatim is classic MongoDB operator injection.
+    const str = (v) => (typeof v === 'string' ? v : null);
     const filter = {};
-    if (level) filter.level = level;
-    if (application) {
-      const isObjId = ObjectId.isValid(application) && application.length === 24;
+    if (str(level)) filter.level = str(level);
+    if (str(application)) {
+      const app = str(application);
+      const isObjId = ObjectId.isValid(app) && app.length === 24;
       filter.application_id = isObjId
-        ? { $in: [application, new ObjectId(application)] }
-        : application;
+        ? { $in: [app, new ObjectId(app)] }
+        : app;
     }
-    if (srv) {
-      const isObjId = ObjectId.isValid(srv) && srv.length === 24;
+    if (str(srv)) {
+      const server = str(srv);
+      const isObjId = ObjectId.isValid(server) && server.length === 24;
       filter.server_id = isObjId
-        ? { $in: [srv, new ObjectId(srv)] }
-        : srv;
+        ? { $in: [server, new ObjectId(server)] }
+        : server;
     }
     if (startDate || endDate) {
       filter.timestamp = {};
