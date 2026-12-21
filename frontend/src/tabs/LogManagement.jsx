@@ -3,9 +3,10 @@ import { api } from '../api'
 import { STATIC_DEMO } from '../demo-api'
 import {
   Search, Send, ChevronDown, ChevronRight, Filter, Radio,
-  Play, Terminal, Loader2, Copy, Check, ScrollText, RefreshCw,
+  Play, Terminal, Loader2, Copy, Check, ScrollText, RefreshCw, Download
 } from 'lucide-react'
 import { copyTextToClipboard } from '../utils/clipboard.js';
+import { logsToCsv } from '../utils/csv.js';
 
 function Card({ children, className = '' }) {
   return <div className={`bg-white rounded-xl border border-slate-200 shadow-sm ${className}`}>{children}</div>
@@ -104,6 +105,18 @@ export default function LogManagement({ toast, ws }) {
   }
 
   const clearSearch = () => { setFilterResults(null); setExpanded(null) }
+
+  const exportCsv = () => {
+    if (!filterResults?.length) return
+    const csv = logsToCsv(filterResults, apps, servers)
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `rtlms-logs-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}.csv`
+    a.click()
+    URL.revokeObjectURL(url)
+  }
 
   const refreshLogs = async () => {
     setRefreshing(true)
@@ -231,6 +244,11 @@ export default function LogManagement({ toast, ws }) {
                       ? `${filterResults.length} shown — results are capped at 100; refine filters to narrow`
                       : `${filterResults.length} logs`}
                   </span>
+                  {filterResults.length > 0 && (
+                    <button onClick={exportCsv} className="flex items-center gap-1 text-xs text-blue-600 hover:text-blue-700 font-medium transition-colors">
+                      <Download size={11} /> CSV
+                    </button>
+                  )}
                   <button onClick={clearSearch} className="text-xs text-slate-500 hover:text-slate-700 transition-colors">✕ Clear</button>
                 </div>
               </div>
@@ -440,6 +458,7 @@ export default function LogManagement({ toast, ws }) {
     </div>
   )
 }
+
 
 // ── Level filter pill ──────────────────────────────────────────────────────────
 function LevelPill({ level, count, active, onClick }) {
