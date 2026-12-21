@@ -243,6 +243,20 @@ export function addDemoLog(input = {}) {
   })
 }
 
+function unsafeUpdateKey(key) {
+  return key.startsWith('$') || key.includes('.') || key === '__proto__' || key === 'constructor' || key === 'prototype'
+}
+
+function validatedUpdateBody(body) {
+  const update = {}
+  for (const [key, value] of Object.entries(body || {})) {
+    if (key === '_id') continue
+    if (unsafeUpdateKey(key)) throw new Error(`Field name not allowed: ${key}`)
+    if (value != null) update[key] = value
+  }
+  return update
+}
+
 function removeAlertReferences(state, appId) {
   state.alerts = state.alerts.filter(alert => !idEq(alert.application_id, appId))
 }
@@ -281,7 +295,7 @@ export const demoApi = {
   updateApp: async (id, body) => mutate(state => {
     const index = state.applications.findIndex(item => idEq(item._id, id))
     if (index < 0) throw new Error('Not found')
-    state.applications[index] = { ...state.applications[index], ...body, _id: state.applications[index]._id }
+    state.applications[index] = { ...state.applications[index], ...validatedUpdateBody(body), _id: state.applications[index]._id }
     return copy(state.applications[index])
   }),
   deleteApp: async id => mutate(state => {
@@ -303,7 +317,7 @@ export const demoApi = {
   updateServer: async (id, body) => mutate(state => {
     const index = state.servers.findIndex(item => idEq(item._id, id))
     if (index < 0) throw new Error('Not found')
-    state.servers[index] = { ...state.servers[index], ...body, _id: state.servers[index]._id }
+    state.servers[index] = { ...state.servers[index], ...validatedUpdateBody(body), _id: state.servers[index]._id }
     return copy(state.servers[index])
   }),
   deleteServer: async id => mutate(state => {

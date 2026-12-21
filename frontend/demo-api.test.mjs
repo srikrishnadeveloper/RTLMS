@@ -154,6 +154,14 @@ test('browser-local writes enforce backend validation and deletion retention tru
   const server = await demoApi.createServer({ hostname: '  retention-host  ', status: 'active', environment: 'test' })
   assert.equal(server.hostname, 'retention-host')
 
+  for (const bad of ['$where', 'meta.nested', '__proto__', 'constructor']) {
+    await assert.rejects(demoApi.updateApp(app._id, { [bad]: 'injected' }), new RegExp(`Field name not allowed`), `demo app update must reject ${bad}`)
+    await assert.rejects(demoApi.updateServer(server._id, { [bad]: 'injected' }), new RegExp(`Field name not allowed`), `demo server update must reject ${bad}`)
+  }
+  const updated = await demoApi.updateApp(app._id, { status: 'degraded', ignoredNull: null })
+  assert.equal(updated.status, 'degraded')
+  assert.equal('ignoredNull' in updated, false, 'browser-local demo must mirror backend null-skipping update semantics')
+
   await demoApi.generateLog({ message: 'retained witness one', applicationId: app._id, serverId: server._id })
   await demoApi.generateLog({ message: 'retained witness two', applicationId: app._id, serverId: server._id })
   const deleted = await demoApi.deleteApp(app._id)
