@@ -72,8 +72,15 @@ export default function LogManagement({ toast, ws }) {
     }
   }, [ws?.logs])
 
+  // Validation before the latch; the synchronous ref blocks rapid
+  // double-clicks/Enter that would both enter the async body before any
+  // state flush and write duplicate log entries.
+  const generatingRef = useRef(false)
+
   const generate = async () => {
     if (!genForm.message.trim()) { toast.add('error', 'Message is required'); return }
+    if (generatingRef.current) return
+    generatingRef.current = true
     try {
       await api.generateLog(genForm)
       toast.add('success', 'Log generated')
@@ -82,6 +89,7 @@ export default function LogManagement({ toast, ws }) {
       const r = await api.recentLogs(100)
       setRecentLogs(r)
     } catch (e) { toast.add('error', e.message) }
+    finally { generatingRef.current = false }
   }
 
   const search = async () => {
