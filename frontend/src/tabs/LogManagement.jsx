@@ -437,14 +437,14 @@ export default function LogManagement({ toast, ws }) {
 function LevelPill({ level, count, active, onClick }) {
   const colors = {
     ERROR: active ? 'bg-red-600 text-white border-red-600'    : 'bg-red-50 text-red-700 border-red-200',
-    WARN:  active ? 'bg-amber-500 text-white border-amber-500' : 'bg-amber-50 text-amber-700 border-amber-200',
+    WARN:  active ? 'bg-amber-700 text-white border-amber-700' : 'bg-amber-50 text-amber-700 border-amber-200',
     INFO:  active ? 'bg-blue-600 text-white border-blue-600'   : 'bg-blue-50 text-blue-700 border-blue-200',
     DEBUG: active ? 'bg-violet-600 text-white border-violet-600': 'bg-violet-50 text-violet-700 border-violet-200',
   }
   return (
     <button onClick={onClick}
       className={`text-[10px] font-semibold px-2.5 py-0.5 rounded-full border transition-all ${colors[level]}`}>
-      {level} {count > 0 && <span className="opacity-70">({count})</span>}
+      {level} {count > 0 && <span>({count})</span>}
     </button>
   )
 }

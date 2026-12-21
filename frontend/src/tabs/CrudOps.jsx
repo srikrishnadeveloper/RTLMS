@@ -264,7 +264,7 @@ export default function CrudOps({ toast }) {
                             </span>
                           ))}
                           {linkedServers.length > 3 && (
-                            <span className="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-500">+{linkedServers.length - 3}</span>
+                            <span className="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">+{linkedServers.length - 3}</span>
                           )}
                         </div>
                       </div>
@@ -329,7 +329,7 @@ export default function CrudOps({ toast }) {
                       </div>
                       <div className="flex items-center gap-1.5">
                         <StatusDot status={s.status} />
-                        <span className={`text-[10px] font-semibold ${isActive ? 'text-emerald-600' : isMaint ? 'text-amber-600' : 'text-slate-500'}`}>
+                        <span className={`text-[10px] font-semibold ${isActive ? 'text-emerald-700' : isMaint ? 'text-amber-700' : 'text-slate-600'}`}>
                           {s.status || 'unknown'}
                         </span>
                       </div>
@@ -349,7 +349,7 @@ export default function CrudOps({ toast }) {
                             </span>
                           ))}
                           {runningApps.length > 3 && (
-                            <span className="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-500">+{runningApps.length - 3}</span>
+                            <span className="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">+{runningApps.length - 3}</span>
                           )}
                         </div>
                       </div>
