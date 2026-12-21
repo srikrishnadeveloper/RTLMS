@@ -565,8 +565,16 @@ app.post('/api/triggers/execute', async (req, res) => {
     // purges acknowledged alerts, and compacts metadata. Returns detailed
     // breakdown of what was cleaned across collections.
     } else if (triggerType === 'data_retention_cleanup') {
-      const logDays = parseInt(params.logDays) || 30;
-      const alertDays = parseInt(params.alertDays) || 7;
+      // Destructive endpoints must validate numeric ranges: a negative
+      // day count flips the cutoff into the FUTURE and the delete sweeps
+      // nearly the whole collection. Clamp to sane positive windows.
+      const clampDays = (v, fallback) => {
+        const n = parseInt(v, 10);
+        if (!Number.isFinite(n) || n < 1) return fallback;
+        return Math.min(n, 3650);
+      };
+      const logDays = clampDays(params.logDays, 30);
+      const alertDays = clampDays(params.alertDays, 7);
       const logCutoff = new Date(Date.now() - logDays * 86400000);
       const alertCutoff = new Date(Date.now() - alertDays * 86400000);
 
