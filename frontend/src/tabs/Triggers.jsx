@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useRef } from 'react'
 import { api } from '../api'
 import { Play, CheckCircle, XCircle, Loader2, Search, Zap, Activity, Trash2 } from 'lucide-react'
 
@@ -61,7 +61,15 @@ export default function Triggers({ toast }) {
   const [running, setRunning] = useState(null)
   const [params,  setParams]  = useState({})
 
+  // Synchronous per-trigger latch registry: these runbooks execute real
+  // mutations (bulk writes, retention cleanup). The state-driven disable
+  // flushes too late — rapid double-clicks both enter the async body and
+  // the mutation runs twice. `running` stays for the visual state only.
+  const runningRef = useRef(new Set())
+
   const run = async (trigger) => {
+    if (runningRef.current.has(trigger.id)) return
+    runningRef.current.add(trigger.id)
     setRunning(trigger.id)
     try {
       const body = { triggerType: trigger.id }
@@ -76,6 +84,7 @@ export default function Triggers({ toast }) {
       setResults(prev => ({ ...prev, [trigger.id]: { success: false, message: e.message } }))
       toast.add('error', e.message)
     }
+    runningRef.current.delete(trigger.id)
     setRunning(null)
   }
 
