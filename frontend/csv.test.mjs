@@ -22,3 +22,19 @@ test('csv: unknown ids resolve to empty strings not undefined', () => {
   const data = csv.split('\r\n')[1]
   assert.strictEqual(data, ',INFO,,,')
 })
+
+test('csv: spreadsheet formula-leading operational text is neutralized', () => {
+  const csv = logsToCsv([
+    { timestamp: '2026-12-21T10:00:00Z', level: 'ERROR', application_id: 'a1', server_id: 's1', message: '=HYPERLINK("https://evil.example","click")' },
+    { timestamp: '2026-12-21T10:00:00Z', level: 'WARN', application_id: 'a1', server_id: 's1', message: '+cmd calc' },
+    { timestamp: '2026-12-21T10:00:00Z', level: 'INFO', application_id: 'a1', server_id: 's1', message: '@danger' },
+  ], apps, servers)
+  assert.ok(csv.includes(`"'=HYPERLINK(""https://evil.example"",""click"")"`), `got: ${csv}`)
+  assert.ok(csv.includes(",'+cmd calc"), `got: ${csv}`)
+  assert.ok(csv.includes(",'@danger"), `got: ${csv}`)
+})
+
+test('csv: malformed legacy timestamp does not break export', () => {
+  const csv = logsToCsv([{ timestamp: 'not-a-date', level: 'INFO', application_id: 'x', server_id: 'x', message: 'kept' }], apps, servers)
+  assert.strictEqual(csv.split('\r\n')[1], 'not-a-date,INFO,,,kept')
+})
