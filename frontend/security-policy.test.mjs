@@ -18,4 +18,5 @@ test('same-origin connect policy preserves the fullstack API and websocket bound
 test('dirty working-tree builds do not masquerade as exact commits', () => {
   assert.match(viteConfig, /git status --porcelain/, 'build identity must inspect dirty tree state');
   assert.match(viteConfig, /-dirty/, 'dirty builds must carry a visible dirty marker');
+  assert.match(viteConfig, /\.timestamp-/, 'Vite temporary config bundles must not count as user dirt');
 });

@@ -9,7 +9,8 @@ import { execSync } from 'child_process'
 function buildCommit() {
   try {
     const sha = execSync('git rev-parse --short=10 HEAD', { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim()
-    const dirty = execSync('git status --porcelain', { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim()
+    const porcelain = execSync('git status --porcelain', { stdio: ['ignore', 'pipe', 'ignore'] }).toString()
+    const dirty = porcelain.split('\n').filter(line => line.trim() && !/vite\.config\.[cm]?[jt]s\.timestamp-/.test(line)).join('\n').trim()
     return dirty ? `${sha}-dirty` : sha
   } catch {
     return 'unknown'
