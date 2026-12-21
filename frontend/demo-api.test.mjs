@@ -163,3 +163,27 @@ test('browser-local writes enforce backend validation and deletion retention tru
   assert.equal(next.applications.some(item => item._id === app._id), false)
   assert.equal(next.log_entries.filter(log => log.application_id === app._id).length, 2)
 })
+
+test('browser-local retention cleanup rejects invalid day windows before mutation', async () => {
+  const state = await freshState()
+  state.log_entries.unshift({
+    ...state.log_entries[0],
+    _id: 'invalid-retention-witness',
+    timestamp: new Date(Date.now() - 45 * 86_400_000).toISOString(),
+    level: 'DEBUG',
+    message: 'invalid retention witness',
+  })
+  saveState(state)
+  const before = localStorage.getItem(KEY)
+  for (const params of [
+    { logDays: -5, alertDays: 7 },
+    { logDays: 30, alertDays: 0 },
+    { logDays: 3651, alertDays: 7 },
+    { logDays: 'not-a-number', alertDays: 7 },
+  ]) {
+    const result = await demoApi.trigger({ triggerType: 'data_retention_cleanup', params })
+    assert.equal(result.success, false)
+    assert.match(result.message, /between 1 and 3650/)
+    assert.equal(localStorage.getItem(KEY), before, 'invalid input must not mutate browser-local state')
+  }
+})

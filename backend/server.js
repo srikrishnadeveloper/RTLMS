@@ -567,16 +567,26 @@ app.post('/api/triggers/execute', async (req, res) => {
     // purges acknowledged alerts, and compacts metadata. Returns detailed
     // breakdown of what was cleaned across collections.
     } else if (triggerType === 'data_retention_cleanup') {
-      // Destructive endpoints must validate numeric ranges: a negative
-      // day count flips the cutoff into the FUTURE and the delete sweeps
-      // nearly the whole collection. Clamp to sane positive windows.
-      const clampDays = (v, fallback) => {
-        const n = parseInt(v, 10);
-        if (!Number.isFinite(n) || n < 1) return fallback;
-        return Math.min(n, 3650);
+      // Destructive endpoints must validate explicit numeric input before
+      // the first mutation. A negative day count once flipped the cutoff into
+      // the future; silently substituting the default is still destructive —
+      // `logDays:-5` would delete ordinary >30d DEBUG logs even though the
+      // caller supplied nonsense. Omitted values may use defaults; explicit
+      // invalid values must be rejected without touching any collection.
+      const parseRetentionDays = (value, fallback, name) => {
+        if (value === undefined || value === null || value === '') return { value: fallback };
+        const n = Number(value);
+        if (!Number.isFinite(n) || n < 1 || n > 3650) {
+          return { error: `${name} must be a number between 1 and 3650 days` };
+        }
+        return { value: n };
       };
-      const logDays = clampDays(params.logDays, 30);
-      const alertDays = clampDays(params.alertDays, 7);
+      const logDaysResult = parseRetentionDays(params.logDays, 30, 'logDays');
+      if (logDaysResult.error) return res.status(400).json({ success: false, message: logDaysResult.error });
+      const alertDaysResult = parseRetentionDays(params.alertDays, 7, 'alertDays');
+      if (alertDaysResult.error) return res.status(400).json({ success: false, message: alertDaysResult.error });
+      const logDays = logDaysResult.value;
+      const alertDays = alertDaysResult.value;
       const logCutoff = new Date(Date.now() - logDays * 86400000);
       const alertCutoff = new Date(Date.now() - alertDays * 86400000);
 

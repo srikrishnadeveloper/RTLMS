@@ -476,9 +476,21 @@ export const demoApi = {
       }
     }
     if (type === 'data_retention_cleanup') {
+      const parseRetentionDays = (value, fallback, name) => {
+        if (value === undefined || value === null || value === '') return { value: fallback }
+        const n = Number(value)
+        if (!Number.isFinite(n) || n < 1 || n > 3650) {
+          return { error: `${name} must be a number between 1 and 3650 days` }
+        }
+        return { value: n }
+      }
+      const logDaysResult = parseRetentionDays(body.params?.logDays, 30, 'logDays')
+      if (logDaysResult.error) return { success: false, message: logDaysResult.error }
+      const alertDaysResult = parseRetentionDays(body.params?.alertDays, 7, 'alertDays')
+      if (alertDaysResult.error) return { success: false, message: alertDaysResult.error }
       return mutate(state => {
-        const logDays = parseInt(body.params?.logDays) || 30
-        const alertDays = parseInt(body.params?.alertDays) || 7
+        const logDays = logDaysResult.value
+        const alertDays = alertDaysResult.value
         const logCutoff = Date.now() - logDays * 86_400_000
         const alertCutoff = Date.now() - alertDays * 86_400_000
 

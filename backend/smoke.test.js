@@ -270,3 +270,45 @@ test('triggers: service health window is positive and bounded', async () => {
   const fallback = await run(0);
   assert.match(fallback.message, /^24h Report/);
 });
+
+test('triggers: retention cleanup rejects explicit invalid day windows before mutation', async () => {
+  // Negative input once flipped the cutoff into the future; silently replacing
+  // it with the default is still destructive because nonsense input then deletes
+  // ordinary old rows. Invalid explicit values must fail before any mutation.
+  const { MongoClient } = await import('mongodb');
+  const mc = new MongoClient(process.env.MONGO_URI || 'mongodb://localhost:28000');
+  await mc.connect();
+  const marker = 'retention-invalid-pin-' + Date.now();
+  try {
+    await mc.db('rtlms').collection('log_entries').insertOne({
+      log_id: marker,
+      timestamp: new Date(Date.now() - 45 * 86400000),
+      level: 'DEBUG',
+      message: marker,
+      source_ip: '127.0.0.1',
+      tags: ['retention-test'],
+      metadata: { test: true },
+    });
+    for (const params of [
+      { logDays: -5, alertDays: 7 },
+      { logDays: 30, alertDays: 0 },
+      { logDays: 3651, alertDays: 7 },
+      { logDays: 'not-a-number', alertDays: 7 },
+    ]) {
+      const r = await fetch(`${BASE}/api/triggers/execute`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ triggerType: 'data_retention_cleanup', params }),
+      });
+      assert.equal(r.status, 400, `expected invalid params to reject: ${JSON.stringify(params)}`);
+      const body = await r.json();
+      assert.equal(body.success, false);
+      assert.match(body.message, /between 1 and 3650/);
+      assert.equal(await mc.db('rtlms').collection('log_entries').countDocuments({ log_id: marker }), 1,
+        'invalid retention input must not delete the fixture');
+    }
+  } finally {
+    try { await mc.db('rtlms').collection('log_entries').deleteMany({ log_id: marker }); } catch (_) {}
+    await mc.close();
+  }
+});
