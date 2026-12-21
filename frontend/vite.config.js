@@ -4,10 +4,13 @@ import tailwindcss from '@tailwindcss/vite'
 import { execSync } from 'child_process'
 
 // Build identity: bake the exact commit into deployed HTML so production
-// freshness is verifiable with one curl instead of invisible.
+// freshness is verifiable with one curl instead of invisible. Dirty local
+// builds are marked instead of masquerading as exact commits.
 function buildCommit() {
   try {
-    return execSync('git rev-parse --short=10 HEAD', { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim()
+    const sha = execSync('git rev-parse --short=10 HEAD', { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim()
+    const dirty = execSync('git status --porcelain', { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim()
+    return dirty ? `${sha}-dirty` : sha
   } catch {
     return 'unknown'
   }
@@ -20,17 +23,17 @@ export default defineConfig({
     apply: 'build',
     transformIndexHtml() {
       return [
-        { tag: 'meta', attrs: { name: 'build-commit', content: commit }, injectTo: 'head' },
+        { tag: 'meta', attrs: { name: 'build-commit', content: commit }, injectTo: 'head-prepend' },
         // Static hosts can't set response headers; CSP travels inside the HTML.
         // script-src 'self' kills inline/event-handler injection. API calls are
-        // same-origin relative (/api), so connect-src 'self' suffices.
+        // same-origin relative (/api, /ws), so connect-src 'self' suffices.
         {
           tag: 'meta',
           attrs: {
             'http-equiv': 'Content-Security-Policy',
             content: "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; manifest-src 'self'",
           },
-          injectTo: 'head',
+          injectTo: 'head-prepend',
         },
       ]
     }
