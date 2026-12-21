@@ -420,7 +420,9 @@ app.post('/api/triggers/execute', async (req, res) => {
             _id: { app: '$application_id', server: '$server_id' },
             count: { $sum: 1 },
             latest: { $max: '$timestamp' },
-            messages: { $push: '$message' }
+            // Only the sample is ever read — $push would buffer every error
+            // message in the group (unbounded memory on hot partitions).
+            sampleMessage: { $first: '$message' }
         }},
         { $sort: { count: -1 } },
         { $limit: 5 },
@@ -440,7 +442,7 @@ app.post('/api/triggers/execute', async (req, res) => {
             server: { $ifNull: ['$srv.hostname', 'Unknown'] },
             errorCount: '$count',
             latestError: '$latest',
-            sampleMessage: { $arrayElemAt: ['$messages', 0] }
+            sampleMessage: '$sampleMessage'
         }}
       ];
       const hotspots = await col('log_entries').aggregate(pipeline).toArray();
