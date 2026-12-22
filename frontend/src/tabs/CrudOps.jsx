@@ -5,6 +5,13 @@ import { Plus, Pencil, Trash2, X, Server, AppWindow, Link2, Check } from 'lucide
 // ── tiny UI primitives ──────────────────────────────────────────────────────
 function Modal({ open, onClose, title, children }) {
   const panelRef = useRef(null)
+  // onClose is a fresh closure every parent render; depending on it re-runs
+  // the focus effect per keystroke, and the re-fire steals focus back to the
+  // first input mid-keypress — burst typing landed zero characters and even
+  // careful typing garbled (surfaced by the browser-driven verification lane).
+  // Track it in a ref so the effect runs only on the open transition.
+  const onCloseRef = useRef(onClose)
+  onCloseRef.current = onClose
   useEffect(() => {
     if (!open) return undefined
     const restore = document.activeElement
@@ -17,7 +24,7 @@ function Modal({ open, onClose, title, children }) {
     const onKey = (e) => {
       if (e.key === 'Escape') {
         e.stopPropagation()
-        onClose()
+        onCloseRef.current()
       }
     }
     document.addEventListener('keydown', onKey)
@@ -26,7 +33,7 @@ function Modal({ open, onClose, title, children }) {
       document.removeEventListener('keydown', onKey)
       if (restore && restore.focus) restore.focus()
     }
-  }, [open, onClose])
+  }, [open])
   if (!open) return null
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4" onClick={onClose}>
