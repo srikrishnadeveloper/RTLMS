@@ -139,11 +139,11 @@ function ServiceHealthRow({ app, max, index }) {
     <div className="flex items-center gap-3 py-2.5 border-b border-slate-50 last:border-0"
       style={{ animation: `slideIn 0.25s ease-out ${index * 40}ms both` }}>
       {/* rank */}
-      <span className="text-[10px] font-bold text-slate-500 w-4 shrink-0 tabular-nums text-center">{index + 1}</span>
+      <span className="text-[10px] font-bold text-slate-600 w-4 shrink-0 tabular-nums text-center">{index + 1}</span>
       {/* name */}
       <div className="w-28 shrink-0">
         <p className="text-xs font-semibold text-slate-800 truncate">{shortName}</p>
-        <p className="text-[10px] text-slate-500 tabular-nums">{app.totalLogs.toLocaleString()} logs</p>
+        <p className="text-[10px] text-slate-600 tabular-nums">{app.totalLogs.toLocaleString()} logs</p>
       </div>
       {/* bar */}
       <div className="flex-1 h-2 bg-slate-100 rounded-full overflow-hidden">

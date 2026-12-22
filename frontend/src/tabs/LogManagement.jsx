@@ -249,7 +249,7 @@ export default function LogManagement({ toast, ws }) {
                       <Download size={11} /> CSV
                     </button>
                   )}
-                  <button onClick={clearSearch} className="text-xs text-slate-500 hover:text-slate-700 transition-colors">✕ Clear</button>
+                  <button onClick={clearSearch} className="text-xs text-slate-600 hover:text-slate-800 transition-colors">✕ Clear</button>
                 </div>
               </div>
               {filterResults.length === 0 ? (
@@ -281,7 +281,7 @@ export default function LogManagement({ toast, ws }) {
                   <span className="text-[10px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">LIVE</span>
                 )}
                 <button onClick={refreshLogs} disabled={refreshing}
-                  className="flex items-center gap-1 text-xs text-slate-500 hover:text-slate-700 transition-colors disabled:opacity-40">
+                  className="flex items-center gap-1 text-xs text-slate-600 hover:text-slate-800 transition-colors disabled:opacity-40">
                   <RefreshCw size={12} className={refreshing ? 'animate-spin' : ''} />
                   Refresh
                 </button>
