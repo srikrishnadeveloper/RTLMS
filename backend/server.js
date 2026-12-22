@@ -88,6 +88,27 @@ app.get('/api/dashboard/overview', async (req, res) => {
   } catch (e) { console.error('Failed to fetch dashboard:', e); res.status(500).json({ error: 'Failed to fetch dashboard' }); }
 });
 
+
+// Inverse-link maintenance: server_ids on applications and app_ids on servers
+// are two views of one relationship. Nothing maintained the inverse — an app
+// created with linked servers left those servers' app_ids empty, and API
+// consumers saw broken reverse linkage while the UI papered over it by
+// recomputing client-side (surfaced by the browser-driven verification lane).
+// The resync is deliberately crude and correct: pull the id everywhere, then
+// re-add exactly where the forward relationship says it belongs.
+async function resyncInverseLinks(inverseColName, inverseField, docId, forwardIds) {
+  const inverse = col(inverseColName);
+  await inverse.updateMany({}, { $pull: { [inverseField]: docId } });
+  if (Array.isArray(forwardIds) && forwardIds.length) {
+    const targets = forwardIds
+      .filter((id) => id != null)
+      .map((id) => (ObjectId.isValid(String(id)) && String(id).length === 24 ? new ObjectId(String(id)) : id));
+    if (targets.length) {
+      await inverse.updateMany({ _id: { $in: targets } }, { $addToSet: { [inverseField]: docId } });
+    }
+  }
+}
+
 // --- Applications CRUD ---
 app.get('/api/applications', async (req, res) => {
   try { res.json(await col('applications').find().toArray()); }
@@ -105,6 +126,7 @@ app.post('/api/applications', async (req, res) => {
     }
     const doc = { ...req.body, app_name: String(req.body.app_name).trim(), created_at: req.body.created_at || new Date().toISOString() };
     const result = await col('applications').insertOne(doc);
+    await resyncInverseLinks('servers', 'app_ids', result.insertedId, doc.server_ids);
     res.status(201).json({ ...doc, _id: result.insertedId });
   } catch (e) { console.error('Failed to create applications:', e); res.status(500).json({ error: 'Failed to create applications' }); }
 });
@@ -121,6 +143,10 @@ app.put('/api/applications/:id', async (req, res) => {
     }
     const result = await col('applications').findOneAndUpdate(filter, { $set: update }, { returnDocument: 'after' });
     if (!result) return res.status(404).json({ error: 'Not found' });
+    if ('server_ids' in req.body) {
+      const idForLinks = result._id;
+      await resyncInverseLinks('servers', 'app_ids', idForLinks, result.server_ids);
+    }
     res.json(result);
   } catch (e) { console.error('Failed to update applications:', e); res.status(500).json({ error: 'Failed to update applications' }); }
 });
@@ -139,6 +165,8 @@ app.delete('/api/applications/:id', async (req, res) => {
     const retainedLogs = await col('log_entries').countDocuments(logFilter);
     const result = await col('applications').deleteOne(filter);
     if (result.deletedCount === 0) return res.status(404).json({ error: 'Not found' });
+    const deletedId = ObjectId.isValid(id) && id.length === 24 ? new ObjectId(id) : id;
+    await col('servers').updateMany({}, { $pull: { app_ids: deletedId } });
     res.json({ success: true, retainedLogs });
   } catch (e) { console.error('Failed to delete applications:', e); res.status(500).json({ error: 'Failed to delete applications' }); }
 });
@@ -156,6 +184,7 @@ app.post('/api/servers', async (req, res) => {
     }
     const doc = { ...req.body, hostname: String(req.body.hostname).trim() };
     const result = await col('servers').insertOne(doc);
+    await resyncInverseLinks('applications', 'server_ids', result.insertedId, doc.app_ids);
     res.status(201).json({ ...doc, _id: result.insertedId });
   } catch (e) { console.error('Failed to create servers:', e); res.status(500).json({ error: 'Failed to create servers' }); }
 });
@@ -172,6 +201,9 @@ app.put('/api/servers/:id', async (req, res) => {
     }
     const result = await col('servers').findOneAndUpdate(filter, { $set: update }, { returnDocument: 'after' });
     if (!result) return res.status(404).json({ error: 'Not found' });
+    if ('app_ids' in req.body) {
+      await resyncInverseLinks('applications', 'server_ids', result._id, result.app_ids);
+    }
     res.json(result);
   } catch (e) { console.error('Failed to update servers:', e); res.status(500).json({ error: 'Failed to update servers' }); }
 });
@@ -182,6 +214,8 @@ app.delete('/api/servers/:id', async (req, res) => {
     const filter = ObjectId.isValid(id) && id.length === 24 ? { _id: new ObjectId(id) } : { _id: id };
     const result = await col('servers').deleteOne(filter);
     if (result.deletedCount === 0) return res.status(404).json({ error: 'Not found' });
+    const deletedId = ObjectId.isValid(id) && id.length === 24 ? new ObjectId(id) : id;
+    await col('applications').updateMany({}, { $pull: { server_ids: deletedId } });
     res.json({ success: true });
   } catch (e) { console.error('Failed to delete servers:', e); res.status(500).json({ error: 'Failed to delete servers' }); }
 });
