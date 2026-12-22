@@ -58,19 +58,29 @@ function timeAgo(ts) {
   return new Date(ts).toLocaleTimeString()
 }
 
-// Animated counter
+// Animated counter — animates from the PREVIOUS value, not zero. Restarting
+// from zero on every poll made dashboard stats visibly flap downward and
+// re-climb on each refresh even when nothing meaningfully changed.
 function useCountUp(target, duration = 700) {
   const [val, setVal] = useState(null)
   const frame = useRef(null)
+  const prev = useRef(null)
   useEffect(() => {
     if (target == null) return
     const n = Number(target)
     if (isNaN(n)) { setVal(target); return }
+    const from = prev.current == null ? 0 : Number(prev.current)
+    const delta = n - from
+    if (delta === 0) { setVal(n); prev.current = n; return }
     const start = performance.now()
     const tick = (now) => {
       const p = Math.min((now - start) / duration, 1)
       const eased = 1 - Math.pow(1 - p, 3)
-      setVal(Math.round(n * eased))
+      const current = Math.round(from + delta * eased)
+      setVal(current)
+      // Track per-frame so a mid-animation target change resumes from the
+      // actually-displayed value rather than jumping back to the last target.
+      prev.current = current
       if (p < 1) frame.current = requestAnimationFrame(tick)
     }
     frame.current = requestAnimationFrame(tick)
