@@ -362,7 +362,7 @@ export default function Dashboard({ ws, toast }) {
                               </span>
                             )
                           })}
-                          <span className="text-[9px] text-slate-400 italic">simulated — no delivery configured</span>
+                          <span className="text-[10px] text-slate-500 italic">simulated — no delivery configured</span>
                         </div>
                       )}
                       <p className="text-[10px] text-slate-600 font-mono">{timeAgo(a.last_triggered || a.created_at)}</p>
