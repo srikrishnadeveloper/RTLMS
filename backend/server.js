@@ -504,6 +504,13 @@ app.post('/api/triggers/execute', async (req, res) => {
       // the entire retention history per request.
       const rawHours = parseInt(params.hours);
       const hours = Number.isFinite(rawHours) && rawHours > 0 ? Math.min(rawHours, 720) : 48;
+      // Honest clamping: a request outside the supported window is annotated
+      // in the result copy rather than silently reshaped — the operator asked
+      // for one window and must know they received another.
+      const clampNote = (Number.isFinite(rawHours) && rawHours > 720)
+        ? ` (requested ${rawHours}h — clamped to the 720h maximum)`
+        : (!Number.isFinite(rawHours) || rawHours <= 0) && params.hours !== undefined
+          ? ` (invalid hours value — using the 48h default)` : '';
       const since = new Date(Date.now() - hours * 3600000);
       const pipeline = [
         { $match: { level: 'ERROR', timestamp: { $gte: since } } },
@@ -544,8 +551,8 @@ app.post('/api/triggers/execute', async (req, res) => {
       res.json({
         success: true,
         message: hotspots.length
-          ? `Found ${totalErrors} errors across ${hotspots.length} hotspots in last ${hours}h:\n${details}`
-          : `No errors found in the last ${hours}h`,
+          ? `Found ${totalErrors} errors across ${hotspots.length} hotspots in last ${hours}h${clampNote}:\n${details}`
+          : `No errors found in the last ${hours}h${clampNote}`,
         affected: totalErrors,
         data: hotspots
       });
