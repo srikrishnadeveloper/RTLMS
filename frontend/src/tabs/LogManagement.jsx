@@ -481,6 +481,12 @@ function LogRow({ l, rowKey, expanded, setExpanded, apps, servers }) {
   const isOpen = expanded === rowKey
   const appName  = apps?.find(a => a._id?.toString() === l.application_id?.toString())?.app_name
   const srvName  = servers?.find(s => s._id?.toString() === l.server_id?.toString())?.hostname
+  // Logs are deliberately retained when their application/server is deleted
+  // (the delete API reports the retained count). Rendering the orphaned
+  // reference as a bare ObjectId hex string is meaningless to operators —
+  // say what actually happened instead.
+  const appRef = appName || (l.application_id ? '(deleted application)' : '—')
+  const srvRef = srvName || (l.server_id ? '(deleted server)' : '—')
 
   return (
     <div className={`border-l-2 ${
@@ -498,7 +504,7 @@ function LogRow({ l, rowKey, expanded, setExpanded, apps, servers }) {
         <LevelBadge level={l.level} />
         <span className="text-sm text-slate-700 flex-1 truncate font-mono">{l.message}</span>
         <div className="flex items-center gap-3 shrink-0 ml-2">
-          {appName  && <span className="text-[10px] text-slate-500 hidden sm:inline">{appName}</span>}
+          {l.application_id && <span className="text-[10px] text-slate-500 hidden sm:inline">{appRef}</span>}
           {srvName  && <span className="text-[10px] text-slate-500 hidden md:inline">{srvName}</span>}
           {l.source_ip && <span className="text-[10px] font-mono text-slate-500 hidden lg:inline">{l.source_ip}</span>}
           <span className="text-[10px] text-slate-500 font-mono">{l.timestamp && new Date(l.timestamp).toLocaleString()}</span>
@@ -515,8 +521,8 @@ function LogRow({ l, rowKey, expanded, setExpanded, apps, servers }) {
               <div><span className="text-slate-500 block">Level</span><LevelBadge level={l.level} /></div>
               <div><span className="text-slate-500 block">Source IP</span><span className="font-mono text-slate-700">{l.source_ip || '—'}</span></div>
               <div><span className="text-slate-500 block">Timestamp</span><span className="font-mono text-slate-700">{l.timestamp ? new Date(l.timestamp).toLocaleString() : '—'}</span></div>
-              <div className="sm:col-span-2"><span className="text-slate-500 block">Application</span><span className="font-mono text-slate-700">{appName || l.application_id?.toString() || '—'}</span></div>
-              <div className="sm:col-span-2"><span className="text-slate-500 block">Server</span><span className="font-mono text-slate-700">{srvName || l.server_id?.toString() || '—'}</span></div>
+              <div className="sm:col-span-2"><span className="text-slate-500 block">Application</span><span className="font-mono text-slate-700">{appRef}</span></div>
+              <div className="sm:col-span-2"><span className="text-slate-500 block">Server</span><span className="font-mono text-slate-700">{srvRef}</span></div>
             </div>
           </div>
 
