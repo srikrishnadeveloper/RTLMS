@@ -695,17 +695,17 @@ app.post('/api/mongodb/execute', async (req, res) => {
     const countMatch = command.match(/db\.(\w+)\.count\(\)/i);
 
     if (findOneMatch) {
-      const cName = findOneMatch[1];
+      const cName = findOneMatch[1].toLowerCase();
       if (!validCollections.includes(cName.toLowerCase())) return res.json({ error: `Collection '${cName}' is not queryable here — the console is constrained to: ${validCollections.join(', ')}` });
       const doc = await col(cName).findOne();
       res.json({ result: doc ? [doc] : [] });
     } else if (findMatch) {
-      const cName = findMatch[1];
+      const cName = findMatch[1].toLowerCase();
       if (!validCollections.includes(cName.toLowerCase())) return res.json({ error: `Collection '${cName}' is not queryable here — the console is constrained to: ${validCollections.join(', ')}` });
       const docs = await col(cName).find().limit(20).toArray();
       res.json({ result: docs });
     } else if (countMatch) {
-      const cName = countMatch[1];
+      const cName = countMatch[1].toLowerCase();
       if (!validCollections.includes(cName.toLowerCase())) return res.json({ error: `Collection '${cName}' is not queryable here — the console is constrained to: ${validCollections.join(', ')}` });
       const count = await col(cName).countDocuments();
       res.json({ result: count });
