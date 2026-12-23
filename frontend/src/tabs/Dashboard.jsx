@@ -356,13 +356,13 @@ export default function Dashboard({ ws, toast }) {
                             const ChIcon = cc.Icon
                             return (
                               <span key={ci} title="Illustrative channel — no delivery integration is configured in this demo"
-                                className={`flex items-center gap-0.5 text-[9px] font-semibold px-1.5 py-0.5 rounded border border-dashed opacity-75 ${cc.bg}`}>
+                                className={`flex items-center gap-0.5 text-[9px] font-semibold px-1.5 py-0.5 rounded border border-dashed ${cc.bg}`}>
                                 <ChIcon size={9} />
                                 {chName}
                               </span>
                             )
                           })}
-                          <span className="text-[10px] text-slate-500 italic">simulated — no delivery configured</span>
+                          <span className="text-[10px] text-slate-600 italic">simulated — no delivery configured</span>
                         </div>
                       )}
                       <p className="text-[10px] text-slate-600 font-mono">{timeAgo(a.last_triggered || a.created_at)}</p>
