@@ -33,7 +33,7 @@ export default function MongoConsole({ toast }) {
         setOutput({ error: true, data: r.error })
         toast.add('error', r.error)
       } else {
-        setOutput({ error: false, data: r.result })
+        setOutput({ error: false, data: r.result, truncated: r.truncated, showing: r.showing, total: r.total })
       }
     } catch (e) {
       setOutput({ error: true, data: e.message })
@@ -107,7 +107,11 @@ export default function MongoConsole({ toast }) {
             <div className="flex items-center gap-2">
               <span className={`w-2 h-2 rounded-full ${output.error ? 'bg-red-500' : 'bg-emerald-500'}`} />
               <span className="text-xs font-medium text-slate-600">
-                {output.error ? 'Error' : Array.isArray(output.data) ? `${output.data.length} documents` : 'Result'}
+                {output.error ? 'Error' : Array.isArray(output.data)
+                  ? output.truncated
+                    ? `showing ${output.showing} of ${output.total} documents (find() caps at 20)`
+                    : `${output.data.length} documents`
+                  : 'Result'}
               </span>
             </div>
             <button onClick={copy} className="flex items-center gap-1 text-xs text-slate-500 hover:text-slate-600 transition-colors">

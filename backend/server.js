@@ -717,8 +717,16 @@ app.post('/api/mongodb/execute', async (req, res) => {
     } else if (findMatch) {
       const cName = findMatch[1].toLowerCase();
       if (!validCollections.includes(cName.toLowerCase())) return res.json({ error: `Collection '${cName}' is not queryable here — the console is constrained to: ${validCollections.join(', ')}` });
-      const docs = await col(cName).find().limit(20).toArray();
-      res.json({ result: docs });
+      // find() caps at 20 rows — that cap must be disclosed, or a 20-row
+      // answer to a 2,000-row collection reads as the whole truth.
+      const [docs, total] = await Promise.all([
+        col(cName).find().limit(20).toArray(),
+        col(cName).countDocuments(),
+      ]);
+      res.json({
+        result: docs,
+        ...(total > docs.length ? { truncated: true, showing: docs.length, total } : {}),
+      });
     } else if (countMatch) {
       const cName = countMatch[1].toLowerCase();
       if (!validCollections.includes(cName.toLowerCase())) return res.json({ error: `Collection '${cName}' is not queryable here — the console is constrained to: ${validCollections.join(', ')}` });
