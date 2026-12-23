@@ -124,6 +124,9 @@ app.post('/api/applications', async (req, res) => {
     if (!req.body.app_name || !String(req.body.app_name).trim()) {
       return res.status(400).json({ error: 'app_name is required' });
     }
+    if (!req.body.environment || !String(req.body.environment).trim()) {
+      return res.status(400).json({ error: 'Missing required field(s): environment' });
+    }
     const doc = { ...req.body, app_name: String(req.body.app_name).trim(), created_at: req.body.created_at || new Date().toISOString() };
     const result = await col('applications').insertOne(doc);
     await resyncInverseLinks('servers', 'app_ids', result.insertedId, doc.server_ids);
@@ -181,6 +184,13 @@ app.post('/api/servers', async (req, res) => {
   try {
     if (!req.body.hostname || !String(req.body.hostname).trim()) {
       return res.status(400).json({ error: 'hostname is required' });
+    }
+    // Incomplete records must not enter silently: a server without
+    // environment/status renders as a degenerate card consumers can't
+    // reason about (verified live 2026-12-23).
+    const missingServerFields = ['environment', 'status'].filter((f) => !req.body[f] || !String(req.body[f]).trim());
+    if (missingServerFields.length) {
+      return res.status(400).json({ error: `Missing required field(s): ${missingServerFields.join(', ')}` });
     }
     const doc = { ...req.body, hostname: String(req.body.hostname).trim() };
     const result = await col('servers').insertOne(doc);

@@ -43,11 +43,11 @@ const j = (r) => r.json();
 test('create: server inverse links populate from the forward edge', async () => {
   const srv = await fetch(`${BASE}/api/servers`, {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ hostname: `inv-pin-srv-${Date.now()}`, ip_address: '10.9.9.9' }),
+    body: JSON.stringify({ hostname: `inv-pin-srv-${Date.now()}`, ip_address: '10.9.9.9', environment: 'test', status: 'active' }),
   }).then(j);
   const app = await fetch(`${BASE}/api/applications`, {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ app_name: `inv-pin-app-${Date.now()}`, server_ids: [srv._id] }),
+    body: JSON.stringify({ app_name: `inv-pin-app-${Date.now()}`, environment: 'test', server_ids: [srv._id] }),
   }).then(j);
   assert.ok(app._id, 'application created');
 
@@ -66,11 +66,11 @@ test('create: server inverse links populate from the forward edge', async () => 
 test('delete: inverse references are pulled everywhere', async () => {
   const srv = await fetch(`${BASE}/api/servers`, {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ hostname: `inv-pin-del-srv-${Date.now()}`, ip_address: '10.9.9.8' }),
+    body: JSON.stringify({ hostname: `inv-pin-del-srv-${Date.now()}`, ip_address: '10.9.9.8', environment: 'test', status: 'active' }),
   }).then(j);
   const app = await fetch(`${BASE}/api/applications`, {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ app_name: `inv-pin-del-app-${Date.now()}`, server_ids: [srv._id] }),
+    body: JSON.stringify({ app_name: `inv-pin-del-app-${Date.now()}`, environment: 'test', server_ids: [srv._id] }),
   }).then(j);
 
   await fetch(`${BASE}/api/applications/${app._id}`, { method: 'DELETE' });
