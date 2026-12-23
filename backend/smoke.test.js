@@ -57,7 +57,7 @@ test('application CRUD roundtrip', async () => {
     // canonical field is app_name — this test itself historically wrote 'name',
     // proof that the previously unvalidated endpoint accepted garbage-shaped
     // writes even from the repo's own suite.
-    body: JSON.stringify({ app_name: 'smoke-test-app', status: 'healthy', description: 'temp' }),
+    body: JSON.stringify({ app_name: 'smoke-test-app', status: 'healthy', environment: 'production', description: 'temp' }),
   });
   assert.equal(create.status, 201);
   const created = await create.json();
@@ -317,7 +317,7 @@ test('update endpoints reject operator/dot-path/prototype keys as client errors'
   const create = await fetch(`${BASE}/api/applications`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ app_name: 'keyguard-test-app', status: 'healthy' }),
+    body: JSON.stringify({ app_name: 'keyguard-test-app', status: 'healthy', environment: 'production' }),
   });
   assert.equal(create.status, 201);
   const created = await create.json();
