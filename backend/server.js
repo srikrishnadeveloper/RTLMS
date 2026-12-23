@@ -361,6 +361,14 @@ app.post('/api/logs/generate', async (req, res) => {
   } catch (e) { console.error('Failed to generate logs:', e); res.status(500).json({ error: 'Failed to generate logs' }); }
 });
 
+// Canonical alert threshold rules — the single definition both the flood-test
+// inline check and the background ticker evaluate. Rules fire when the count of
+// logs at the given level from one app exceeds `count` within a rolling 5 minutes.
+const THRESHOLD_RULES = [
+  { id: 'error_spike', level: 'ERROR', count: 10, severity: 'HIGH',     name: 'Error Spike',  desc: '10+ errors from the same app in 5 minutes' },
+  { id: 'error_storm', level: 'ERROR', count: 20, severity: 'CRITICAL', name: 'Error Storm',  desc: '20+ errors from the same app in 5 minutes — critical threshold breached' },
+];
+
 // --- Test: flood ERROR logs to trigger threshold alerts ---
 // POST /api/test/flood  body: { appId?: string, count?: number }
 app.post('/api/test/flood', async (req, res) => {
@@ -391,11 +399,8 @@ app.post('/api/test/flood', async (req, res) => {
     const recent = await col('log_entries').find().sort({ timestamp: -1 }).limit(10).toArray();
     broadcast('logs', recent);
 
-    // Inline threshold check (mirrors ticker logic)
-    const RULES = [
-      { count: 10, severity: 'HIGH',     name: 'Error Spike',  desc: '10+ errors from the same app in 5 minutes' },
-      { count: 20, severity: 'CRITICAL', name: 'Error Storm',  desc: '20+ errors from the same app in 5 minutes — critical threshold breached' },
-    ];
+    // Inline threshold check — evaluates the canonical shared rules
+    const RULES = THRESHOLD_RULES;
     const since = new Date(Date.now() - 5 * 60 * 1000);
     const cnt = await col('log_entries').countDocuments({ application_id: targetApp._id, level: 'ERROR', timestamp: { $gte: since } });
     const triggered = [];
@@ -905,13 +910,6 @@ async function startLogTicker() {
   };
   await refresh();
   setInterval(refresh, 60000);
-
-  // 3 simple threshold-based rules: fires when log count from the same app
-  // exceeds the threshold within a 5-minute rolling window
-  const THRESHOLD_RULES = [
-    { id: 'error_spike', level: 'ERROR', count: 10, severity: 'HIGH',     name: 'Error Spike',  desc: '10+ errors from the same app in 5 minutes' },
-    { id: 'error_storm', level: 'ERROR', count: 20, severity: 'CRITICAL', name: 'Error Storm',  desc: '20+ errors from the same app in 5 minutes — critical threshold breached' },
-  ];
 
   // Called after every tick. Counts logs per app in last 5 min and upserts alerts.
   const checkThresholds = async (appId) => {
