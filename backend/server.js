@@ -98,7 +98,7 @@ app.get('/api/dashboard/overview', async (req, res) => {
 // re-add exactly where the forward relationship says it belongs.
 async function resyncInverseLinks(inverseColName, inverseField, docId, forwardIds) {
   const inverse = col(inverseColName);
-  await inverse.updateMany({}, { $pull: { [inverseField]: docId } });
+  await inverse.updateMany({}, { $pull: { [inverseField]: { $in: idForms(docId) } } });
   if (Array.isArray(forwardIds) && forwardIds.length) {
     const targets = forwardIds
       .filter((id) => id != null)
@@ -154,6 +154,16 @@ app.put('/api/applications/:id', async (req, res) => {
   } catch (e) { console.error('Failed to update applications:', e); res.status(500).json({ error: 'Failed to update applications' }); }
 });
 
+// Inverse-linkage arrays mix representations: seed-era links are strings,
+// UI-era links ObjectIds. Pulling only one form silently orphans the other.
+const idForms = (id) => {
+  const forms = [];
+  if (id instanceof ObjectId) forms.push(id);
+  else if (ObjectId.isValid(id) && String(id).length === 24) forms.push(new ObjectId(id));
+  forms.push(String(id));
+  return forms;
+};
+
 app.delete('/api/applications/:id', async (req, res) => {
   try {
     const id = req.params.id;
@@ -169,7 +179,7 @@ app.delete('/api/applications/:id', async (req, res) => {
     const result = await col('applications').deleteOne(filter);
     if (result.deletedCount === 0) return res.status(404).json({ error: 'Not found' });
     const deletedId = ObjectId.isValid(id) && id.length === 24 ? new ObjectId(id) : id;
-    await col('servers').updateMany({}, { $pull: { app_ids: deletedId } });
+    await col('servers').updateMany({}, { $pull: { app_ids: { $in: idForms(deletedId) } } });
     res.json({ success: true, retainedLogs });
   } catch (e) { console.error('Failed to delete applications:', e); res.status(500).json({ error: 'Failed to delete applications' }); }
 });
@@ -225,7 +235,7 @@ app.delete('/api/servers/:id', async (req, res) => {
     const result = await col('servers').deleteOne(filter);
     if (result.deletedCount === 0) return res.status(404).json({ error: 'Not found' });
     const deletedId = ObjectId.isValid(id) && id.length === 24 ? new ObjectId(id) : id;
-    await col('applications').updateMany({}, { $pull: { server_ids: deletedId } });
+    await col('applications').updateMany({}, { $pull: { server_ids: { $in: idForms(deletedId) } } });
     res.json({ success: true });
   } catch (e) { console.error('Failed to delete servers:', e); res.status(500).json({ error: 'Failed to delete servers' }); }
 });
