@@ -345,20 +345,24 @@ export default function Dashboard({ ws, toast }) {
                           {a.triggered_by_log}
                         </div>
                       )}
-                      {/* Notification channels */}
+                      {/* Notification channels — illustrative in this demo build:
+                          no delivery integrations exist, so badges are labelled
+                          rather than impersonating operational configuration */}
                       {channels.length > 0 && (
-                        <div className="flex flex-wrap gap-1 mb-1">
+                        <div className="flex flex-wrap items-center gap-1 mb-1">
                           {channels.map((ch, ci) => {
                             const chName = typeof ch === 'string' ? ch : ch.type
                             const cc = CHANNEL_CFG[chName] || { bg: 'bg-slate-50 border-slate-200 text-slate-600', Icon: Bell }
                             const ChIcon = cc.Icon
                             return (
-                              <span key={ci} className={`flex items-center gap-0.5 text-[9px] font-semibold px-1.5 py-0.5 rounded border ${cc.bg}`}>
+                              <span key={ci} title="Illustrative channel — no delivery integration is configured in this demo"
+                                className={`flex items-center gap-0.5 text-[9px] font-semibold px-1.5 py-0.5 rounded border border-dashed opacity-75 ${cc.bg}`}>
                                 <ChIcon size={9} />
                                 {chName}
                               </span>
                             )
                           })}
+                          <span className="text-[9px] text-slate-400 italic">simulated — no delivery configured</span>
                         </div>
                       )}
                       <p className="text-[10px] text-slate-600 font-mono">{timeAgo(a.last_triggered || a.created_at)}</p>
