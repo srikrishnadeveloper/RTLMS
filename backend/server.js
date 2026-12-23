@@ -127,7 +127,15 @@ app.post('/api/applications', async (req, res) => {
     if (!req.body.environment || !String(req.body.environment).trim()) {
       return res.status(400).json({ error: 'Missing required field(s): environment' });
     }
-    const doc = { ...req.body, app_name: String(req.body.app_name).trim(), created_at: req.body.created_at || new Date().toISOString() };
+    const cleanName = String(req.body.app_name).trim();
+    // app_name is the display/aggregation identity in every downstream view —
+    // two applications sharing it are indistinguishable in analytics, alerts
+    // and the ticker. Reject duplicates instead of corrupting operations.
+    const existing = await col('applications').findOne({ app_name: cleanName });
+    if (existing) {
+      return res.status(409).json({ error: `An application named "${cleanName}" already exists` });
+    }
+    const doc = { ...req.body, app_name: cleanName, created_at: req.body.created_at || new Date().toISOString() };
     const result = await col('applications').insertOne(doc);
     await resyncInverseLinks('servers', 'app_ids', result.insertedId, doc.server_ids);
     res.status(201).json({ ...doc, _id: result.insertedId });
@@ -143,6 +151,14 @@ app.put('/api/applications/:id', async (req, res) => {
       if (k === '_id') continue;
       if (unsafeUpdateKey(k)) return res.status(400).json({ error: `Field name not allowed: ${k}` });
       if (v != null) update[k] = v;
+    }
+    if (update.app_name) {
+      const cleanName = String(update.app_name).trim();
+      update.app_name = cleanName;
+      const clash = await col('applications').findOne({ app_name: cleanName });
+      if (clash && clash._id.toString() !== (filter._id?.toString?.() ?? filter._id)) {
+        return res.status(409).json({ error: `An application named "${cleanName}" already exists` });
+      }
     }
     const result = await col('applications').findOneAndUpdate(filter, { $set: update }, { returnDocument: 'after' });
     if (!result) return res.status(404).json({ error: 'Not found' });

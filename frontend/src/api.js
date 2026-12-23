@@ -8,7 +8,14 @@ async function req(path, opts = {}) {
     ...opts,
     body: opts.body ? JSON.stringify(opts.body) : undefined,
   })
-  if (!res.ok) throw new Error(`${res.status} ${res.statusText}`)
+  if (!res.ok) {
+    // The server's json error body carries the honest reason ('An application
+    // named X already exists'); statusText alone ('Internal Server Error')
+    // tells the user nothing correctable.
+    let detail = ''
+    try { detail = (await res.clone().json())?.error || '' } catch { /* non-json error body */ }
+    throw new Error(detail || `${res.status} ${res.statusText}`)
+  }
   return res.json()
 }
 

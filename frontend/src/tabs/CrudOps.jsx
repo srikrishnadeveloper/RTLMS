@@ -129,6 +129,7 @@ export default function CrudOps({ toast }) {
   const [apps,    setApps]    = useState([])
   const [servers, setServers] = useState([])
   const [modal,   setModal]   = useState(null)
+  const [confirmDel, setConfirmDel] = useState(null)
   const [form,    setForm]    = useState({})
   const [selIds,  setSelIds]  = useState([])
 
@@ -198,7 +199,6 @@ export default function CrudOps({ toast }) {
   }
 
   const del = async (type, id) => {
-    if (!window.confirm(`Delete this ${type === 'app' ? 'application' : 'server'}? This cannot be undone.`)) return
     try {
       if (type === 'app') {
         const result = await api.deleteApp(id)
@@ -210,6 +210,7 @@ export default function CrudOps({ toast }) {
         await api.deleteServer(id)
         toast.add('success', 'Server deleted')
       }
+      setConfirmDel(null)
       load()
     } catch (e) { toast.add('error', e.message) }
   }
@@ -294,7 +295,7 @@ export default function CrudOps({ toast }) {
                       className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:text-blue-600 hover:bg-blue-50 transition-colors">
                       <Pencil size={12} /> Edit
                     </button>
-                    <button onClick={() => del('app', a._id)}
+                    <button onClick={() => setConfirmDel({ type: 'app', id: a._id, name: a.app_name })}
                       className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:text-red-600 hover:bg-red-50 transition-colors">
                       <Trash2 size={12} /> Delete
                     </button>
@@ -379,7 +380,7 @@ export default function CrudOps({ toast }) {
                       className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:text-blue-600 hover:bg-blue-50 transition-colors">
                       <Pencil size={12} /> Edit
                     </button>
-                    <button onClick={() => del('server', s._id)}
+                    <button onClick={() => setConfirmDel({ type: 'server', id: s._id, name: s.hostname })}
                       className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:text-red-600 hover:bg-red-50 transition-colors">
                       <Trash2 size={12} /> Delete
                     </button>
@@ -460,6 +461,18 @@ export default function CrudOps({ toast }) {
           </button>
         </div>
       </Modal>
+          {confirmDel && (
+        <div className="fixed inset-0 bg-black/30 flex items-center justify-center z-50" onClick={() => setConfirmDel(null)}>
+          <div role="dialog" aria-modal="true" aria-label="Confirm deletion" className="bg-white rounded-xl shadow-xl w-[calc(100%-2rem)] max-w-sm p-5" onClick={(e) => e.stopPropagation()}>
+            <h2 className="text-sm font-semibold text-slate-900 mb-1">Delete this {confirmDel.type === 'app' ? 'application' : 'server'}?</h2>
+            <p className="text-xs text-slate-500 mb-4"><span className="font-medium text-slate-700">{confirmDel.name}</span> will be permanently removed. This cannot be undone.</p>
+            <div className="flex justify-end gap-2">
+              <button onClick={() => setConfirmDel(null)} className="px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-100 rounded-lg">Cancel</button>
+              <button onClick={() => del(confirmDel.type, confirmDel.id)} className="px-3 py-1.5 text-xs font-medium text-white bg-red-600 hover:bg-red-700 rounded-lg">Delete</button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
