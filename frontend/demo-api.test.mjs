@@ -303,3 +303,14 @@ test('createServer uses region, never the nonexistent datacenter field', async (
   assert.ok('region' in created, 'region present')
   assert.ok(!('datacenter' in created), 'datacenter is a field real server documents never carry')
 })
+
+test('deleteApp cleans inverse references — no dangling app_ids on servers', async () => {
+  localStorage.removeItem(KEY)
+  const servers = await demoApi.servers()
+  const created = await demoApi.createApp({ app_name: 'delete-inverse-check', environment: 'staging', server_ids: [servers[0]._id] })
+  await demoApi.deleteApp(created._id)
+  const after = await demoApi.servers()
+  for (const srv of after) {
+    assert.ok(!(srv.app_ids || []).includes(created._id), `${srv.hostname} still back-references the deleted app — dangling inverse`)
+  }
+})

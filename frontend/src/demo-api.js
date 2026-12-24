@@ -369,6 +369,10 @@ export const demoApi = {
     const retainedLogs = state.log_entries.filter(log => idEq(log.application_id, id)).length
     state.applications = state.applications.filter(item => !idEq(item._id, id))
     removeAlertReferences(state, id)
+    // Inverse cleanup — backend parity ($pull app_ids): a deleted app must
+    // not linger in server back-references, exactly as deleteServer already
+    // cleans server_ids. The asymmetry left dangling inverse links.
+    state.servers = state.servers.map(srv => ({ ...srv, app_ids: (srv.app_ids || []).filter(appId => !idEq(appId, id)) }))
     return { success: true, retainedLogs }
   }),
   servers: async () => copy(read().servers),
