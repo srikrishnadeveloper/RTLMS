@@ -138,7 +138,12 @@ app.post('/api/applications', async (req, res) => {
     if (existing) {
       return res.status(409).json({ error: `An application named "${cleanName}" already exists` });
     }
-    const doc = { ...req.body, app_name: cleanName, created_at: req.body.created_at || new Date().toISOString() };
+    // _id must be server-minted: spreading req.body verbatim let a client
+    // choose primary keys (verified live — an application was created with
+    // caller-supplied _id '000000000000000000000000'), enabling collision
+    // chaos and predictable-identity attacks on inverse linkage.
+    const { _id: _clientId, ...bodyFields } = req.body;
+    const doc = { ...bodyFields, app_name: cleanName, created_at: req.body.created_at || new Date().toISOString() };
     const result = await col('applications').insertOne(doc);
     await resyncInverseLinks('servers', 'app_ids', result.insertedId, doc.server_ids);
     res.status(201).json({ ...doc, _id: result.insertedId });
@@ -221,7 +226,8 @@ app.post('/api/servers', async (req, res) => {
     if (missingServerFields.length) {
       return res.status(400).json({ error: `Missing required field(s): ${missingServerFields.join(', ')}` });
     }
-    const doc = { ...req.body, hostname: String(req.body.hostname).trim() };
+    const { _id: _clientId, ...serverFields } = req.body;
+    const doc = { ...serverFields, hostname: String(req.body.hostname).trim() };
     const result = await col('servers').insertOne(doc);
     await resyncInverseLinks('applications', 'server_ids', result.insertedId, doc.app_ids);
     res.status(201).json({ ...doc, _id: result.insertedId });
@@ -281,13 +287,23 @@ app.patch('/api/alerts/acknowledge-all', async (req, res) => {
 app.patch('/api/alerts/:id', async (req, res) => {
   try {
     const { action } = req.body;
-    const _id = new ObjectId(req.params.id);
-    if (action === 'acknowledge') {
-      await col('alerts').updateOne({ _id }, { $set: { status: 'ACKNOWLEDGED', acknowledged_at: new Date() } });
-    } else if (action === 'dismiss') {
-      await col('alerts').updateOne({ _id }, { $set: { status: 'DISMISSED', dismissed_at: new Date() } });
-    } else {
+    if (action !== 'acknowledge' && action !== 'dismiss') {
       return res.status(400).json({ error: 'action must be acknowledge or dismiss' });
+    }
+    // new ObjectId() throws on malformed ids — a truncated alert link is a
+    // client error (400), not a server failure (500).
+    if (!ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({ error: 'malformed alert id' });
+    }
+    const _id = new ObjectId(req.params.id);
+    // An update that matches nothing must not report success — a silent no-op
+    // success tells the operator an alert was handled when nothing happened.
+    const update = action === 'acknowledge'
+      ? { $set: { status: 'ACKNOWLEDGED', acknowledged_at: new Date() } }
+      : { $set: { status: 'DISMISSED', dismissed_at: new Date() } };
+    const result = await col('alerts').updateOne({ _id }, update);
+    if (result.matchedCount === 0) {
+      return res.status(404).json({ error: 'alert not found' });
     }
     const active = await col('alerts').find({ status: 'ACTIVE' }).sort({ created_at: -1 }).toArray();
     broadcast('alerts', active);
@@ -415,7 +431,16 @@ app.post('/api/test/flood', async (req, res) => {
       ? (ObjectId.isValid(req.body.appId) ? new ObjectId(req.body.appId) : req.body.appId)
       : allApps[0]._id;
     const targetApp = allApps.find(a => a._id.toString() === appId.toString()) || allApps[0];
-    const count = Math.min(parseInt(req.body.count) || 25, 50);
+    // Count validation: parseInt('-5') is truthy, so the old `|| 25` fallback
+    // let negative counts through — Array.from({length: -5}) yields zero docs
+    // and insertMany([]) throws, surfacing as a bare 500 (verified live).
+    // A caller who provides a count must provide a valid one; silently
+    // reshaping garbage into 25 inserts would misreport the test's scale.
+    const parsedCount = parseInt(req.body.count);
+    if (req.body.count !== undefined && (!Number.isFinite(parsedCount) || parsedCount < 1)) {
+      return res.status(400).json({ error: 'count must be a positive integer (max 50)' });
+    }
+    const count = Math.min(Number.isFinite(parsedCount) ? parsedCount : 25, 50);
 
     const docs = Array.from({ length: count }, () => ({
       log_id:         'LOG-' + hexId(),

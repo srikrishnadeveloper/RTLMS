@@ -85,3 +85,36 @@ test('control: legitimate inputs still accepted after strict typing', async () =
   const created = await cleanup.json();
   await fetch(`${BASE}/api/applications/${created._id}`, { method: 'DELETE' });
 });
+
+const patch = async (path, body) => {
+  const r = await fetch(`${BASE}${path}`, {
+    method: 'PATCH',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  return r.status;
+};
+
+test('flood: negative, zero and non-numeric counts are 400s, never 500s', async () => {
+  assert.equal(await post('/api/test/flood', { count: -5 }), 400);
+  assert.equal(await post('/api/test/flood', { count: 0 }), 400);
+  assert.equal(await post('/api/test/flood', { count: 'abc' }), 400);
+});
+
+test('alerts: malformed id is a 400, nonexistent id is a 404 — never silent success or 500', async () => {
+  assert.equal(await patch('/api/alerts/zz', { action: 'acknowledge' }), 400);
+  assert.equal(await patch('/api/alerts/000000000000000000000000', { action: 'acknowledge' }), 404);
+  assert.equal(await patch('/api/alerts/000000000000000000000000', { action: 'dismiss' }), 404);
+});
+
+test('mass-assignment: client-supplied _id is never persisted as primary key', async () => {
+  const r = await fetch(`${BASE}/api/applications`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ app_name: 'massassign-pin-probe', environment: 'x', _id: '000000000000000000000000' }),
+  });
+  assert.equal(r.status, 201);
+  const created = await r.json();
+  assert.notEqual(created._id, '000000000000000000000000');
+  await fetch(`${BASE}/api/applications/${created._id}`, { method: 'DELETE' });
+});
