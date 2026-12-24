@@ -623,7 +623,7 @@ app.post('/api/triggers/execute', async (req, res) => {
       const totalHotspots = totals?.totalGroups || 0;
       const totalErrors = totals?.totalErrors || 0;
       const details = hotspots.map((h, i) =>
-        `#${i+1} ${h.application} @ ${h.server} → ${h.errorCount} errors`
+        `#${i+1} ${h.application} @ ${h.server} → ${h.errorCount} error${h.errorCount === 1 ? '' : 's'}`
       ).join('\n');
       res.json({
         success: true,

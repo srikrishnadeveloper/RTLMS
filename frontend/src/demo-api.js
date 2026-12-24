@@ -377,7 +377,15 @@ export const demoApi = {
     const state = read()
     const type = body.triggerType
     if (type === 'error_hotspot_analysis') {
+      // Clamp-note parity with the backend: silently reshaping the requested
+      // window means the operator asked for one thing and reads another —
+      // annotate whenever the effective window differs from the request.
+      const rawHours = parseInt(body.params?.hours)
       const hours = boundedHours(body.params?.hours, 48)
+      const clampNote = (Number.isFinite(rawHours) && rawHours > 720)
+        ? ` (requested ${rawHours}h — clamped to the 720h maximum)`
+        : (!Number.isFinite(rawHours) || rawHours <= 0) && body.params?.hours !== undefined
+          ? ` (invalid hours value — using the 48h default)` : ''
       const since = Date.now() - hours * 3_600_000
       const groups = new Map()
       for (const log of state.log_entries) {
@@ -418,11 +426,11 @@ export const demoApi = {
           latestError: new Date(group.latest).toISOString(),
           sampleMessage: group.sampleMessage,
         }))
-      const details = hotspots.map((hotspot, index) => `#${index + 1} ${hotspot.application} @ ${hotspot.server} → ${hotspot.errorCount} errors`).join('\n')
+      const details = hotspots.map((hotspot, index) => `#${index + 1} ${hotspot.application} @ ${hotspot.server} → ${hotspot.errorCount} error${hotspot.errorCount === 1 ? '' : 's'}`).join('\n')
       return {
         success: true,
         message: hotspots.length
-          ? `Found ${totalErrors} error${totalErrors === 1 ? '' : 's'} across ${totalHotspots} hotspot${totalHotspots === 1 ? '' : 's'} in last ${hours}h${totalHotspots > 5 ? ` — top 5 of ${totalHotspots} shown` : ''}:\n${details}`
+          ? `Found ${totalErrors} error${totalErrors === 1 ? '' : 's'} across ${totalHotspots} hotspot${totalHotspots === 1 ? '' : 's'} in last ${hours}h${totalHotspots > 5 ? ` — top 5 of ${totalHotspots} shown` : ''}${clampNote}:\n${details}`
           : `No errors found in the last ${hours}h`,
         affected: totalErrors,
         data: hotspots,
