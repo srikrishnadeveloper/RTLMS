@@ -110,3 +110,30 @@ test('report window stays silent about truncation when all sources fit', async (
   assert.equal(res.success, true)
   assert.ok(!res.message.includes('distinct sources shown'), res.message)
 })
+
+test('hotspot analysis: orphaned references render honest attribution — never ambiguous Unknown', async () => {
+  await demoApi.dashboard()
+  const key = 'rtlms.browser-local-demo.v3'
+  const state = JSON.parse(localStorage.getItem(key))
+  const server = state.servers[0]
+  const now = Date.now()
+  // an error referencing an application that does not exist in state — as if
+  // the app was deleted underneath the log — plus one never-linked error
+  state.log_entries = [
+    { _id: 'o1', level: 'ERROR', timestamp: new Date(now - 3600_000).toISOString(), application_id: 'app-does-not-exist', server_id: server._id, message: 'orphaned-reference-error' },
+    { _id: 'o2', level: 'ERROR', timestamp: new Date(now - 3600_000).toISOString(), application_id: null, server_id: null, message: 'never-linked-error' },
+  ]
+  state.alerts = []
+  localStorage.setItem(key, JSON.stringify(state))
+
+  const result = await demoApi.trigger({ triggerType: 'error_hotspot_analysis', params: { hours: '48' } })
+  const orphanRow = result.data.find(h => h.sampleMessage === 'orphaned-reference-error')
+  assert.ok(orphanRow, 'orphaned group present')
+  assert.equal(orphanRow.application, '(deleted application)')
+  const unlinkedRow = result.data.find(h => h.sampleMessage === 'never-linked-error')
+  assert.ok(unlinkedRow, 'unlinked group present')
+  assert.equal(unlinkedRow.application, 'no app context')
+  assert.equal(unlinkedRow.server, 'no server context')
+  // and neither collapses into the old ambiguity
+  assert.ok(!result.data.some(h => h.application === 'Unknown'), 'no row renders ambiguous Unknown')
+})

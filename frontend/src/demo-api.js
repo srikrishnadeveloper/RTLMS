@@ -374,11 +374,19 @@ export const demoApi = {
       const allGroups = [...groups.values()].sort((a, b) => b.count - a.count || b.latest - a.latest)
       const totalErrors = allGroups.reduce((sum, group) => sum + group.count, 0)
       const totalHotspots = allGroups.length
+      // Same honest-attribution contract as the backend pipeline: a null
+      // reference means the log never carried context; a non-null reference
+      // that resolves to nothing means the entity was deleted underneath the
+      // log. One ambiguous 'Unknown' for both hides referential damage.
       const hotspots = allGroups
         .slice(0, 5)
         .map(group => ({
-          application: state.applications.find(app => idEq(app._id, group.applicationId))?.app_name || 'Unknown',
-          server: state.servers.find(server => idEq(server._id, group.serverId))?.hostname || 'Unknown',
+          application: !group.applicationId
+            ? 'no app context'
+            : state.applications.find(app => idEq(app._id, group.applicationId))?.app_name || '(deleted application)',
+          server: !group.serverId
+            ? 'no server context'
+            : state.servers.find(server => idEq(server._id, group.serverId))?.hostname || '(deleted server)',
           errorCount: group.count,
           latestError: new Date(group.latest).toISOString(),
           sampleMessage: group.sampleMessage,
@@ -559,7 +567,13 @@ export const demoApi = {
     const docs = copy(state[collection] || [])
     if (op === 'count') return { result: docs.length }
     if (op === 'findOne') return { result: docs.slice(0, 1) }
-    return { result: docs.slice(0, 25) }
+    // Same disclosure contract as the backend: a capped result set must say
+    // so, or 25 rows of a larger collection read as the whole truth.
+    const shown = docs.slice(0, 20) // same cap as the backend and as the console copy discloses
+    return {
+      result: shown,
+      ...(docs.length > shown.length ? { truncated: true, showing: shown.length, total: docs.length } : {}),
+    }
   },
 }
 
