@@ -577,18 +577,29 @@ export const demoApi = {
   },
 }
 
+// Numeric jitter: identical durations/depths across repetitions are the
+// fabrication tell in a live feed — real systems never produce (1180ms)
+// three times in a row. Templates carry {ms}/{bytes}/{depth}/{metrics}
+// placeholders jittered per emission inside plausible operational ranges.
+const jitter = (message) => message
+  .replace(/\{ms\}/g, () => String(900 + Math.floor(Math.random() * 700)))
+  .replace(/\{fastms\}/g, () => String(24 + Math.floor(Math.random() * 40)))
+  .replace(/\{bytes\}/g, () => String(256 + Math.floor(Math.random() * 768)))
+  .replace(/\{depth\}/g, () => String(9 + Math.floor(Math.random() * 18)))
+  .replace(/\{metrics\}/g, () => String(96 + Math.floor(Math.random() * 80)))
+
 export function demoTick() {
   const templates = [
-    ['INFO', 'HTTP GET /api/metrics → 200 OK in 38ms'],
-    ['DEBUG', 'WebSocket frame received: op=1 length=512b'],
-    ['WARN', 'Connection pool queue depth rose to 18 requests'],
-    ['INFO', 'Metrics snapshot exported — 128 metrics flushed to Prometheus'],
-    ['ERROR', 'HTTP POST /api/payments → 500 Internal Server Error (1180ms)'],
+    ['INFO', 'HTTP GET /api/metrics → 200 OK in {fastms}ms'],
+    ['DEBUG', 'WebSocket frame received: op=1 length={bytes}b'],
+    ['WARN', 'Connection pool queue depth rose to {depth} requests'],
+    ['INFO', 'Metrics snapshot exported — {metrics} metrics flushed to Prometheus'],
+    ['ERROR', 'HTTP POST /api/payments → 500 Internal Server Error ({ms}ms)'],
   ]
   const state = read()
   const pick = templates[Math.floor(Math.random() * templates.length)]
   const app = state.applications[Math.floor(Math.random() * state.applications.length)]
   const server = state.servers[Math.floor(Math.random() * state.servers.length)]
-  addDemoLog({ level: pick[0], message: pick[1], applicationId: app?._id, serverId: server?._id, sourceIp: '10.0.1.5' })
+  addDemoLog({ level: pick[0], message: jitter(pick[1]), applicationId: app?._id, serverId: server?._id, sourceIp: '10.0.1.5' })
   return demoSnapshot()
 }
