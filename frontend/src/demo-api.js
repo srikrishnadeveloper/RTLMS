@@ -23,12 +23,15 @@ const serverSeed = [
 ]
 
 const appSeed = [
-  { _id: 'app-api-gateway', app_name: 'APIGateway', environment: 'production', tech_stack: ['node', 'express', 'redis'], server_ids: ['srv-prod-01', 'srv-prod-02'] },
-  { _id: 'app-user-auth', app_name: 'UserAuth', environment: 'production', tech_stack: ['node', 'jwt', 'mongodb'], server_ids: ['srv-prod-01', 'srv-db-01'] },
-  { _id: 'app-payments', app_name: 'PaymentService', environment: 'production', tech_stack: ['node', 'stripe', 'queue'], server_ids: ['srv-prod-02', 'srv-db-01'] },
-  { _id: 'app-catalog', app_name: 'ProductCatalog', environment: 'production', tech_stack: ['react', 'cdn', 'search'], server_ids: ['srv-prod-01', 'srv-edge-01'] },
-  { _id: 'app-notify', app_name: 'NotificationEngine', environment: 'staging', tech_stack: ['worker', 'smtp', 'websockets'], server_ids: ['srv-prod-02', 'srv-stage-01'] },
-  { _id: 'app-recommend', app_name: 'RecommendationEngine', environment: 'production', tech_stack: ['python', 'ml', 'mongodb'], server_ids: ['srv-prod-01', 'srv-db-01'] },
+  // Field-for-field the real backend document shape: string tech_stack (not
+  // the array the first demo invented — the UI's Array.isArray tolerance was
+  // papering over the divergence), plus port/team/description/timestamps.
+  { _id: 'app-api-gateway', app_name: 'APIGateway', environment: 'production', tech_stack: 'Node.js/Express', port: 8080, team: 'platform', description: 'Edge routing, rate limiting and request authentication for all services.', server_ids: ['srv-prod-01', 'srv-prod-02'], created_at: '2026-11-02T09:00:00Z', updated_at: '2026-12-20T09:00:00Z' },
+  { _id: 'app-user-auth', app_name: 'UserAuth', environment: 'production', tech_stack: 'Go/Gin', port: 8083, team: 'identity', description: 'Authentication, session management and SSO integration.', server_ids: ['srv-prod-01', 'srv-db-01'], created_at: '2026-11-02T10:00:00Z', updated_at: '2026-12-19T10:00:00Z' },
+  { _id: 'app-payments', app_name: 'PaymentService', environment: 'production', tech_stack: 'Java/Spring Boot', port: 8082, team: 'payments', description: 'Handles card, wallet and BNPL transactions with PCI-DSS compliance.', server_ids: ['srv-prod-02', 'srv-db-01'], created_at: '2026-11-03T11:00:00Z', updated_at: '2026-12-20T11:00:00Z' },
+  { _id: 'app-catalog', app_name: 'ProductCatalog', environment: 'production', tech_stack: 'Python/FastAPI', port: 8085, team: 'commerce', description: 'Product search, indexing and category management.', server_ids: ['srv-prod-01', 'srv-edge-01'], created_at: '2026-11-04T12:00:00Z', updated_at: '2026-12-18T12:00:00Z' },
+  { _id: 'app-notify', app_name: 'NotificationEngine', environment: 'staging', tech_stack: 'Node.js/NestJS', port: 8086, team: 'platform', description: 'Email, SMS and push notification orchestration.', server_ids: ['srv-prod-02', 'srv-stage-01'], created_at: '2026-11-05T13:00:00Z', updated_at: '2026-12-17T13:00:00Z' },
+  { _id: 'app-recommend', app_name: 'RecommendationEngine', environment: 'production', tech_stack: 'Python/FastAPI', port: 8088, team: 'data', description: 'ML-driven product recommendations and personalization.', server_ids: ['srv-prod-01', 'srv-db-01'], created_at: '2026-11-06T14:00:00Z', updated_at: '2026-12-16T14:00:00Z' },
 ]
 
 const messages = {
