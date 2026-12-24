@@ -354,10 +354,15 @@ export const demoApi = {
   }),
   alerts: async () => copy(activeAlerts(read().alerts)),
   acknowledgeAlert: async id => mutate(state => {
+    // Parity with the backend fix: matching nothing must not report success —
+    // a silent no-op tells the operator an alert was handled when nothing
+    // happened. The throw surfaces exactly like the backend's 404 detail.
+    if (!state.alerts.some(alert => idEq(alert._id, id))) throw new Error('alert not found')
     state.alerts = state.alerts.map(alert => idEq(alert._id, id) ? { ...alert, status: 'ACKNOWLEDGED', acknowledged_at: nowIso() } : alert)
     return { success: true }
   }),
   dismissAlert: async id => mutate(state => {
+    if (!state.alerts.some(alert => idEq(alert._id, id))) throw new Error('alert not found')
     state.alerts = state.alerts.map(alert => idEq(alert._id, id) ? { ...alert, status: 'DISMISSED', dismissed_at: nowIso() } : alert)
     return { success: true }
   }),

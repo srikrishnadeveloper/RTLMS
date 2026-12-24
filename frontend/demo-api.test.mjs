@@ -195,3 +195,25 @@ test('browser-local retention cleanup rejects invalid day windows before mutatio
     assert.equal(localStorage.getItem(KEY), before, 'invalid input must not mutate browser-local state')
   }
 })
+
+// --- Silent-no-op parity pin: acknowledging or dismissing a NONEXISTENT alert
+// must fail honestly (the backend throws a 404 detail; the demo must carry the
+// same contract) — a silent success tells the operator an alert was handled
+// when nothing happened.
+test('acknowledgeAlert refuses nonexistent ids honestly', async () => {
+  localStorage.removeItem(KEY)
+  await assert.rejects(() => demoApi.acknowledgeAlert('no-such-alert-id'), /alert not found/)
+})
+
+test('dismissAlert refuses nonexistent ids honestly', async () => {
+  localStorage.removeItem(KEY)
+  await assert.rejects(() => demoApi.dismissAlert('no-such-alert-id'), /alert not found/)
+})
+
+test('acknowledgeAlert on a real alert still succeeds', async () => {
+  localStorage.removeItem(KEY)
+  const list = await demoApi.alerts()
+  if (!list.length) return // fixture may legitimately have no alerts — nothing to verify
+  const result = await demoApi.acknowledgeAlert(list[0]._id)
+  assert.equal(result.success, true)
+})
