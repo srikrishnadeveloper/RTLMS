@@ -590,8 +590,22 @@ app.post('/api/triggers/execute', async (req, res) => {
         { $unwind: { path: '$srv', preserveNullAndEmptyArrays: true } },
         { $project: {
             _id: 0,
-            application: { $ifNull: ['$app.app_name', 'Unknown'] },
-            server: { $ifNull: ['$srv.hostname', 'Unknown'] },
+            // Honest attribution: a null reference means the log never carried
+            // app/server context, a non-null reference that fails the join means
+            // the entity was deleted underneath the log. Collapsing both into
+            // one 'Unknown' hides the difference between noisy data and actual
+            // referential damage — the same orphan-honesty standard the log
+            // viewer already carries.
+            application: { $cond: [
+              { $eq: [{ $ifNull: ['$_id.app', null] }, null] },
+              'no app context',
+              { $ifNull: ['$app.app_name', '(deleted application)'] }
+            ]},
+            server: { $cond: [
+              { $eq: [{ $ifNull: ['$_id.server', null] }, null] },
+              'no server context',
+              { $ifNull: ['$srv.hostname', '(deleted server)'] }
+            ]},
             errorCount: '$count',
             latestError: '$latest',
             sampleMessage: '$sampleMessage'

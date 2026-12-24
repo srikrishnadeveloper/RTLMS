@@ -177,3 +177,34 @@ test('PUT servers: object-valued hostname is a 400, valid update passes', async 
     await fetch(`${BASE}/api/servers/${id}`, { method: 'DELETE' });
   }
 });
+
+test('hotspot analysis: orphaned references render honest attribution, never ambiguous Unknown', async () => {
+  // create app+server, generate linked errors, delete the app — the reference
+  // is now orphaned — then verify the analysis says so honestly.
+  const srv = await fetch(`${BASE}/api/servers`, {
+    method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ hostname: `orphan-pin-host-${Date.now()}`, environment: 'test', status: 'active' }),
+  }).then(r => r.json());
+  const app = await fetch(`${BASE}/api/applications`, {
+    method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ app_name: `orphan-pin-app-${Date.now()}`, environment: 'test', server_ids: [srv._id] }),
+  }).then(r => r.json());
+  await fetch(`${BASE}/api/logs/generate`, {
+    method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ level: 'ERROR', message: 'orphan pin error', count: 2, applicationId: app._id, serverId: srv._id }),
+  });
+  // orphan the reference
+  await fetch(`${BASE}/api/applications/${app._id}`, { method: 'DELETE' });
+
+  const hot = await fetch(`${BASE}/api/triggers/execute`, {
+    method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ triggerType: 'error_hotspot_analysis', params: { hours: 1 } }),
+  }).then(r => r.json());
+  const rows = hot.data || [];
+  const orphanRow = rows.find(r => String(r.sampleMessage || '').includes('orphan pin error'));
+  assert.ok(orphanRow, 'the orphaned error group must appear in the analysis');
+  assert.equal(orphanRow.application, '(deleted application)');
+  assert.notEqual(orphanRow.application, 'Unknown');
+  // cleanup server and logs
+  await fetch(`${BASE}/api/servers/${srv._id}`, { method: 'DELETE' });
+});
