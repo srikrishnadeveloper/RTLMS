@@ -709,6 +709,12 @@ app.post('/api/triggers/execute', async (req, res) => {
             { $sort: { count: -1 } },
             { $limit: 5 }
           ],
+          // Distinct-source total so the report can disclose truncation rather
+          // than implying five sources is all there were.
+          sourceCount: [
+            { $group: { _id: '$source_ip' } },
+            { $count: 'distinct' }
+          ],
           errorRate: [
             { $group: {
                 _id: null,
@@ -726,13 +732,15 @@ app.post('/api/triggers/execute', async (req, res) => {
       const levels = report.byLevel.map(l => `${l._id}: ${l.count}`).join(', ');
       const peakHour = report.byHour.reduce((max, h) => h.count > (max?.count || 0) ? h : max, null);
       const topIPs = report.topSources.map(s => `${s._id} (${s.count})`).join(', ');
+      const distinctSources = report.sourceCount?.[0]?.distinct || 0;
+      const truncationNote = distinctSources > 5 ? ` — 5 of ${distinctSources} distinct sources shown` : '';
 
       res.json({
         success: true,
         message: `${hours}h Report — ${stats.total} log${stats.total === 1 ? '' : 's'} | Error rate: ${errPct}% | Warn rate: ${warnPct}%\n` +
                  `Breakdown: ${levels}\n` +
                  `Peak hour: ${peakHour ? `${peakHour._id}:00 UTC (${peakHour.count} log${peakHour.count === 1 ? '' : 's'}, ${peakHour.errors} error${peakHour.errors === 1 ? '' : 's'})` : 'N/A'}\n` +
-                 `Top IPs: ${topIPs || 'N/A'}`,
+                 `Top IPs: ${topIPs || 'N/A'}${truncationNote}`,
         affected: stats.total,
         data: report
       });
