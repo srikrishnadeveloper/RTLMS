@@ -612,14 +612,23 @@ app.post('/api/triggers/execute', async (req, res) => {
         }}
       ];
       const hotspots = await col('log_entries').aggregate(pipeline).toArray();
-      const totalErrors = hotspots.reduce((s, h) => s + h.errorCount, 0);
+      // Truncation honesty: the pipeline above is capped at the top 5, but
+      // the totals must describe the whole window and the cap must be
+      // disclosed — same standard the browser-local demo carries.
+      const [totals] = await col('log_entries').aggregate([
+        { $match: { level: 'ERROR', timestamp: { $gte: since } } },
+        { $group: { _id: { app: '$application_id', server: '$server_id' }, count: { $sum: 1 } } },
+        { $group: { _id: null, totalGroups: { $sum: 1 }, totalErrors: { $sum: '$count' } } }
+      ]).toArray();
+      const totalHotspots = totals?.totalGroups || 0;
+      const totalErrors = totals?.totalErrors || 0;
       const details = hotspots.map((h, i) =>
         `#${i+1} ${h.application} @ ${h.server} → ${h.errorCount} errors`
       ).join('\n');
       res.json({
         success: true,
         message: hotspots.length
-          ? `Found ${totalErrors} errors across ${hotspots.length} hotspots in last ${hours}h${clampNote}:\n${details}`
+          ? `Found ${totalErrors} error${totalErrors === 1 ? '' : 's'} across ${totalHotspots} hotspot${totalHotspots === 1 ? '' : 's'} in last ${hours}h${totalHotspots > 5 ? ` — top 5 of ${totalHotspots} shown` : ''}${clampNote}:\n${details}`
           : `No errors found in the last ${hours}h${clampNote}`,
         affected: totalErrors,
         data: hotspots
