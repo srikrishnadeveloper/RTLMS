@@ -255,12 +255,19 @@ export default function Dashboard({ ws, toast }) {
           ))}
           {stream.length === 0 && <em>awaiting stream</em>}
         </div>
-        <div className="rtlms-signal-scale">
+        <div className="rtlms-signal-scale" aria-label="Level counts within the visible stream window">
           {['ERROR', 'WARN', 'INFO', 'DEBUG'].map(level => (
             <span key={level} className={`scale-${level.toLowerCase()}`}>
               <b>{streamCounts[level] || 0}</b>{level}
             </span>
           ))}
+          {/* Disclosure: these counts describe only the visible stream window
+              (the waveform above them), never the indexed totals — sitting
+              under "N indexed events" without that scope they read as a
+              distribution of the whole index, which is wildly false (verified
+              live: window 2/9/9/0 vs true totals 110/20/23/1). The totals
+              donut below carries the real distribution. */}
+          <span className="rtlms-signal-scope">visible stream window — totals in the distribution below</span>
         </div>
       </section>
 

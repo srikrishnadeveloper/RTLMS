@@ -251,6 +251,14 @@ textarea:focus-visible {
   color: #101828;
 }
 
+.rtlms-signal-scale .rtlms-signal-scope {
+  grid-column: 1 / -1;
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  font-size: 0.6rem;
+  color: #667085;
+}
+
 .rtlms-signal-scale .scale-error b { color: #dc2626; }
 .rtlms-signal-scale .scale-warn b { color: #d97706; }
 .rtlms-signal-scale .scale-info b { color: #2563eb; }
