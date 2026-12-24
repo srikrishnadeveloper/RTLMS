@@ -5,7 +5,7 @@ export const STATIC_DEMO = typeof window !== 'undefined' && (
   || import.meta.env.VITE_RTLMS_STATIC_DEMO === '1'
 )
 
-const KEY = 'rtlms.browser-local-demo.v4'
+const KEY = 'rtlms.browser-local-demo.v5'
 const nowIso = () => new Date().toISOString()
 const hex = () => Math.random().toString(16).slice(2, 10)
 const copy = value => JSON.parse(JSON.stringify(value))
@@ -15,11 +15,11 @@ const copy = value => JSON.parse(JSON.stringify(value))
 // demo seed invented `datacenter` — a field real server documents never
 // carry — which also masked the backend's own broken aggregation.
 const serverSeed = [
-  { _id: 'srv-prod-01', hostname: 'prod-server-01', environment: 'production', status: 'active', region: 'ap-south-1a', instance_type: 'c5.2xlarge', role: 'application', app_ids: [], created_at: '2026-11-02T09:00:00Z', updated_at: '2026-12-20T09:00:00Z' },
-  { _id: 'srv-prod-02', hostname: 'prod-server-02', environment: 'production', status: 'active', region: 'ap-south-1a', instance_type: 'c5.2xlarge', role: 'application', app_ids: [], created_at: '2026-11-02T09:05:00Z', updated_at: '2026-12-20T09:05:00Z' },
-  { _id: 'srv-db-01', hostname: 'prod-db-01', environment: 'production', status: 'active', region: 'ap-south-1b', instance_type: 'r5.xlarge', role: 'database', app_ids: [], created_at: '2026-11-03T11:00:00Z', updated_at: '2026-12-19T11:00:00Z' },
-  { _id: 'srv-edge-01', hostname: 'edge-cache-01', environment: 'production', status: 'active', region: 'edge-pop', instance_type: 't3.large', role: 'edge', app_ids: [], created_at: '2026-11-05T14:00:00Z', updated_at: '2026-12-18T14:00:00Z' },
-  { _id: 'srv-stage-01', hostname: 'staging-node-01', environment: 'staging', status: 'maintenance', region: 'ap-south-1c', instance_type: 't3.medium', role: 'application', app_ids: [], created_at: '2026-11-06T08:00:00Z', updated_at: '2026-12-17T08:00:00Z' },
+  { _id: 'srv-prod-01', hostname: 'prod-server-01', environment: 'production', status: 'active', region: 'ap-south-1a', instance_type: 'c5.2xlarge', role: 'application', app_ids: ['app-api-gateway', 'app-user-auth', 'app-catalog', 'app-recommend'], created_at: '2026-11-02T09:00:00Z', updated_at: '2026-12-20T09:00:00Z' },
+  { _id: 'srv-prod-02', hostname: 'prod-server-02', environment: 'production', status: 'active', region: 'ap-south-1a', instance_type: 'c5.2xlarge', role: 'application', app_ids: ['app-api-gateway', 'app-payments', 'app-notify'], created_at: '2026-11-02T09:05:00Z', updated_at: '2026-12-20T09:05:00Z' },
+  { _id: 'srv-db-01', hostname: 'prod-db-01', environment: 'production', status: 'active', region: 'ap-south-1b', instance_type: 'r5.xlarge', role: 'database', app_ids: ['app-user-auth', 'app-payments', 'app-recommend'], created_at: '2026-11-03T11:00:00Z', updated_at: '2026-12-19T11:00:00Z' },
+  { _id: 'srv-edge-01', hostname: 'edge-cache-01', environment: 'production', status: 'active', region: 'edge-pop', instance_type: 't3.large', role: 'edge', app_ids: ['app-catalog'], created_at: '2026-11-05T14:00:00Z', updated_at: '2026-12-18T14:00:00Z' },
+  { _id: 'srv-stage-01', hostname: 'staging-node-01', environment: 'staging', status: 'maintenance', region: 'ap-south-1c', instance_type: 't3.medium', role: 'application', app_ids: ['app-notify'], created_at: '2026-11-06T08:00:00Z', updated_at: '2026-12-17T08:00:00Z' },
 ]
 
 const appSeed = [
@@ -299,6 +299,26 @@ function removeAlertReferences(state, appId) {
   state.alerts = state.alerts.filter(alert => !idEq(alert.application_id, appId))
 }
 
+// Inverse-link maintenance — exact port of the backend's resyncInverseLinks:
+// server_ids on applications and app_ids on servers are two views of one
+// relationship. Any write to either side re-derives the other, or API
+// consumers see broken reverse linkage. The first demo implementation never
+// maintained the inverse at all.
+function resyncInverseLinks(state, inverseColl, inverseField, docId, forwardIds) {
+  const ids = (forwardIds || []).map(x => x?.toString?.() ?? x)
+  for (const doc of state[inverseColl]) {
+    const docIdStr = doc._id?.toString?.() ?? doc._id
+    const has = (doc[inverseField] || []).map(x => x?.toString?.() ?? x)
+    const shouldLink = ids.includes(docIdStr)
+    const isLinked = has.includes(docId?.toString?.() ?? docId)
+    if (shouldLink && !isLinked) {
+      doc[inverseField] = [...has, docId]
+    } else if (!shouldLink && isLinked) {
+      doc[inverseField] = has.filter(x => x !== (docId?.toString?.() ?? docId))
+    }
+  }
+}
+
 export const demoApi = {
   dashboard: async () => demoDashboard(),
   recentLogs: async (limit = 50) => sortLogs(read().log_entries).slice(0, limit),
@@ -323,6 +343,8 @@ export const demoApi = {
     return { success: true, log }
   },
   apps: async () => copy(read().applications),
+
+
   createApp: async body => mutate(state => {
     // Strict typing, not coercion: String({}) is the literal garbage string
     // "[object Object]" — the backend refuses it, the demo must too.
@@ -331,12 +353,14 @@ export const demoApi = {
     if (!appName) throw new Error('app_name is required')
     const doc = { ...body, app_name: appName, _id: `app-${hex()}`, created_at: nowIso() }
     state.applications.push(doc)
+    resyncInverseLinks(state, 'servers', 'app_ids', doc._id, doc.server_ids)
     return copy(doc)
   }),
   updateApp: async (id, body) => mutate(state => {
     const index = state.applications.findIndex(item => idEq(item._id, id))
     if (index < 0) throw new Error('Not found')
     state.applications[index] = { ...state.applications[index], ...validatedUpdateBody(body), _id: state.applications[index]._id }
+    resyncInverseLinks(state, 'servers', 'app_ids', state.applications[index]._id, state.applications[index].server_ids)
     return copy(state.applications[index])
   }),
   deleteApp: async id => mutate(state => {
@@ -352,14 +376,17 @@ export const demoApi = {
     if (body.hostname !== undefined && typeof body.hostname !== 'string') throw new Error('hostname must be a string')
     const hostname = (body.hostname || '').trim()
     if (!hostname) throw new Error('hostname is required')
-    const doc = { ...body, hostname, _id: `srv-${hex()}`, datacenter: body.datacenter || 'browser-local' }
+    const doc = { ...body, hostname, _id: `srv-${hex()}`, region: body.region || body.datacenter || 'browser-local' }
+    delete doc.datacenter
     state.servers.push(doc)
+    resyncInverseLinks(state, 'applications', 'server_ids', doc._id, doc.app_ids)
     return copy(doc)
   }),
   updateServer: async (id, body) => mutate(state => {
     const index = state.servers.findIndex(item => idEq(item._id, id))
     if (index < 0) throw new Error('Not found')
     state.servers[index] = { ...state.servers[index], ...validatedUpdateBody(body), _id: state.servers[index]._id }
+    resyncInverseLinks(state, 'applications', 'server_ids', state.servers[index]._id, state.servers[index].app_ids)
     return copy(state.servers[index])
   }),
   deleteServer: async id => mutate(state => {

@@ -11,7 +11,7 @@ globalThis.localStorage = {
 const { demoApi } = await import('./src/demo-api.js')
 
 test('browser-local retention cleanup follows the backend TTL contract selectively', async () => {
-  const key = 'rtlms.browser-local-demo.v4'
+  const key = 'rtlms.browser-local-demo.v5'
   await demoApi.dashboard()
   const state = JSON.parse(localStorage.getItem(key))
 
@@ -53,7 +53,7 @@ test('browser-local retention cleanup follows the backend TTL contract selective
   assert.equal(localStorage.getItem('unrelated-review-preference'), 'keep')
 })
 
-const KEY = 'rtlms.browser-local-demo.v4'
+const KEY = 'rtlms.browser-local-demo.v5'
 
 async function freshState() {
   store.delete(KEY)
@@ -258,4 +258,48 @@ test('deleteServer on a real server reports retainedLogs', async () => {
   const result = await demoApi.deleteServer(servers[0]._id)
   assert.equal(result.success, true)
   assert.equal(typeof result.retainedLogs, 'number')
+})
+
+test('inverse-link maintenance: creating an app with server_ids back-populates server app_ids', async () => {
+  localStorage.removeItem(KEY)
+  const servers = await demoApi.servers()
+  const target = servers[0]
+  const created = await demoApi.createApp({ app_name: 'link-check-app', environment: 'staging', server_ids: [target._id] })
+  const after = await demoApi.servers()
+  const linked = after.find(s => (s._id?.toString?.() ?? s._id) === (target._id?.toString?.() ?? target._id))
+  assert.ok((linked.app_ids || []).includes(created._id), 'server must reference the app back — the backend maintains this inverse')
+})
+
+test('inverse-link maintenance: updateApp re-derives rather than appends', async () => {
+  localStorage.removeItem(KEY)
+  const servers = await demoApi.servers()
+  const [s1, s2] = servers
+  const created = await demoApi.createApp({ app_name: 'relink-check', environment: 'staging', server_ids: [s1._id] })
+  await demoApi.updateApp(created._id, { server_ids: [s2._id] })
+  const after = await demoApi.servers()
+  const first = after.find(s => (s._id?.toString?.() ?? s._id) === (s1._id?.toString?.() ?? s1._id))
+  const second = after.find(s => (s._id?.toString?.() ?? s._id) === (s2._id?.toString?.() ?? s2._id))
+  assert.ok(!(first.app_ids || []).includes(created._id), 'old server must drop the inverse reference')
+  assert.ok((second.app_ids || []).includes(created._id), 'new server must gain it')
+})
+
+test('seed coherence: every app server_id has a matching inverse app_id on the server', async () => {
+  localStorage.removeItem(KEY)
+  const apps = await demoApi.apps()
+  const servers = await demoApi.servers()
+  const serverByIds = new Map(servers.map(s => [(s._id?.toString?.() ?? s._id), s]))
+  for (const app of apps) {
+    for (const sid of app.server_ids || []) {
+      const server = serverByIds.get(sid?.toString?.() ?? sid)
+      assert.ok(server, `server ${sid} exists`)
+      assert.ok((server.app_ids || []).includes(app._id), `${app.app_name} links ${server.hostname} but the inverse is missing — fixture incoherence`)
+    }
+  }
+})
+
+test('createServer uses region, never the nonexistent datacenter field', async () => {
+  localStorage.removeItem(KEY)
+  const created = await demoApi.createServer({ hostname: 'parity-host', environment: 'staging', status: 'active' })
+  assert.ok('region' in created, 'region present')
+  assert.ok(!('datacenter' in created), 'datacenter is a field real server documents never carry')
 })

@@ -18,7 +18,7 @@ before(async () => {
   const mod = await import('./src/demo-api.js');
   demoApi = mod.demoApi;
   demoTick = mod.demoTick;
-  KEY = 'rtlms.browser-local-demo.v4';
+  KEY = 'rtlms.browser-local-demo.v5';
   await demoApi.dashboard();
 });
 
