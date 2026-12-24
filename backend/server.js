@@ -160,6 +160,17 @@ app.put('/api/applications/:id', async (req, res) => {
       if (unsafeUpdateKey(k)) return res.status(400).json({ error: `Field name not allowed: ${k}` });
       if (v != null) update[k] = v;
     }
+    // Strict typing on update just like create: String()-coercing a non-string
+    // here stores the literal garbage "[object Object]" as the application's
+    // display identity (verified live in the PUT path after the POST fix).
+    for (const field of ['app_name', 'environment']) {
+      if (update[field] !== undefined && (typeof update[field] !== 'string' || !update[field].trim())) {
+        return res.status(400).json({ error: `${field} must be a non-empty string when provided` });
+      }
+    }
+    if (update.server_ids !== undefined && !Array.isArray(update.server_ids)) {
+      return res.status(400).json({ error: 'server_ids must be an array when provided' });
+    }
     if (update.app_name) {
       const cleanName = String(update.app_name).trim();
       update.app_name = cleanName;
@@ -243,6 +254,14 @@ app.put('/api/servers/:id', async (req, res) => {
       if (k === '_id') continue;
       if (unsafeUpdateKey(k)) return res.status(400).json({ error: `Field name not allowed: ${k}` });
       if (v != null) update[k] = v;
+    }
+    for (const field of ['hostname', 'environment', 'status']) {
+      if (update[field] !== undefined && (typeof update[field] !== 'string' || !update[field].trim())) {
+        return res.status(400).json({ error: `${field} must be a non-empty string when provided` });
+      }
+    }
+    if (update.app_ids !== undefined && !Array.isArray(update.app_ids)) {
+      return res.status(400).json({ error: 'app_ids must be an array when provided' });
     }
     const result = await col('servers').findOneAndUpdate(filter, { $set: update }, { returnDocument: 'after' });
     if (!result) return res.status(404).json({ error: 'Not found' });

@@ -118,3 +118,62 @@ test('mass-assignment: client-supplied _id is never persisted as primary key', a
   assert.notEqual(created._id, '000000000000000000000000');
   await fetch(`${BASE}/api/applications/${created._id}`, { method: 'DELETE' });
 });
+
+test('PUT applications: object-valued app_name is a 400, never coerced garbage identity', async () => {
+  // create a target first
+  const c = await fetch(`${BASE}/api/applications`, {
+    method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ app_name: `put-pin-${Date.now()}`, environment: 'test' }),
+  });
+  const created = await c.json();
+  const id = created._id;
+  try {
+    const r = await fetch(`${BASE}/api/applications/${id}`, {
+      method: 'PUT', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ app_name: { evil: true } }),
+    });
+    assert.equal(r.status, 400);
+    // non-array linkage also refused
+    const r2 = await fetch(`${BASE}/api/applications/${id}`, {
+      method: 'PUT', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ server_ids: 'not-an-array' }),
+    });
+    assert.equal(r2.status, 400);
+    // valid control still passes
+    const r3 = await fetch(`${BASE}/api/applications/${id}`, {
+      method: 'PUT', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ app_name: `put-pin-renamed-${Date.now()}` }),
+    });
+    assert.equal(r3.status, 200);
+  } finally {
+    await fetch(`${BASE}/api/applications/${id}`, { method: 'DELETE' });
+  }
+});
+
+test('PUT servers: object-valued hostname is a 400, valid update passes', async () => {
+  const c = await fetch(`${BASE}/api/servers`, {
+    method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ hostname: `put-pin-host-${Date.now()}`, environment: 'test', status: 'active' }),
+  });
+  const created = await c.json();
+  const id = created._id;
+  try {
+    const r = await fetch(`${BASE}/api/servers/${id}`, {
+      method: 'PUT', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ hostname: { evil: true } }),
+    });
+    assert.equal(r.status, 400);
+    const r2 = await fetch(`${BASE}/api/servers/${id}`, {
+      method: 'PUT', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ app_ids: 'nope' }),
+    });
+    assert.equal(r2.status, 400);
+    const ok = await fetch(`${BASE}/api/servers/${id}`, {
+      method: 'PUT', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ status: 'active' }),
+    });
+    assert.equal(ok.status, 200);
+  } finally {
+    await fetch(`${BASE}/api/servers/${id}`, { method: 'DELETE' });
+  }
+});
