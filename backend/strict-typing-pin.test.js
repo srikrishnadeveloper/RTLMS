@@ -200,15 +200,19 @@ test('hotspot analysis: orphaned references render honest attribution, never amb
   // orphan the reference
   await fetch(`${BASE}/api/applications/${app._id}`, { method: 'DELETE' });
 
-  const hot = await fetch(`${BASE}/api/triggers/execute`, {
-    method: 'POST', headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ triggerType: 'error_hotspot_analysis', params: { hours: 1 } }),
-  }).then(r => r.json());
-  const rows = hot.data || [];
-  const orphanRow = rows.find(r => String(r.sampleMessage || '').includes('orphan pin error'));
-  assert.ok(orphanRow, 'the orphaned error group must appear in the analysis');
-  assert.equal(orphanRow.application, '(deleted application)');
-  assert.notEqual(orphanRow.application, 'Unknown');
-  // cleanup server and logs
-  await fetch(`${BASE}/api/servers/${srv._id}`, { method: 'DELETE' });
+  try {
+    const hot = await fetch(`${BASE}/api/triggers/execute`, {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ triggerType: 'error_hotspot_analysis', params: { hours: 1 } }),
+    }).then(r => r.json());
+    const rows = hot.data || [];
+    const orphanRow = rows.find(r => String(r.sampleMessage || '').includes('orphan pin error'));
+    assert.ok(orphanRow, 'the orphaned error group must appear in the analysis');
+    assert.equal(orphanRow.application, '(deleted application)');
+    assert.notEqual(orphanRow.application, 'Unknown');
+  } finally {
+    // cleanup must survive assertion failure — the pre-fix shape leaked a
+    // server per failed run, visibly polluting the harness topology.
+    await fetch(`${BASE}/api/servers/${srv._id}`, { method: 'DELETE' });
+  }
 });
