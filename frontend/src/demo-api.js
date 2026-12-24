@@ -63,6 +63,30 @@ const traces = [
   'TypeError: Cannot destructure property \'data\' of \'undefined\'\n    at processResponse (apiClient.js:88:12)\n    at async fetchMetrics (MetricsService.js:221:18)',
 ]
 
+// Per-entry numeric variation: seed templates cycle (42 INFO entries over 6
+// templates = each repeated ~7×), and byte-identical durations/ids/percentages
+// across repetitions are the fabrication tell in an operations feed. Each
+// emission varies identifiers and magnitudes within plausible ranges while
+// preserving semantic constants (status codes, template structure). Keyed on
+// the entry index so a given seed is stable within one page load.
+function varyNumericTokens(message, i) {
+  const spin = (n, mod) => (n * 31 + i * 17 + 7) % mod
+  return message
+    .replace(/user_(\d{4})/g, (_m, n) => `user_${1000 + spin(Number(n), 9000)}`)
+    .replace(/\b(\d+)ms\b/g, (_m, n) => {
+      const base = Number(n)
+      const delta = (spin(base, Math.max(1, Math.floor(base / 2))) - Math.floor(base / 4))
+      return `${Math.max(1, base + delta)}ms`
+    })
+    .replace(/\b(\d{1,2})%/g, (_m, n) => `${Math.max(1, Number(n) - 3 + spin(Number(n), 7))}%`)
+    .replace(/\b(\d+\.\d+\.\d+\.)(\d+)\b/g, (_m, head, tail) => `${head}${1 + spin(Number(tail), 250)}`)
+    .replace(/TTL (\d+)s/g, (_m, n) => `TTL ${Number(n) - 300 + spin(Number(n), 600)}s`)
+    .replace(/length=(\d+)b/g, (_m, n) => `length=${Number(n) - 128 + spin(Number(n), 512)}b`)
+    .replace(/(\d+) metrics flushed/g, (_m, n) => `${Number(n) - 64 + spin(Number(n), 128)} metrics flushed`)
+    .replace(/(\d+) records checked/g, (_m, n) => `${Number(n) - 20 + spin(Number(n), 40)} records checked`)
+    .replace(/Retry #(\d)/g, (_m, n) => `Retry #${1 + spin(Number(n), 3)}`)
+}
+
 function seededLogs(apps, servers) {
   const levels = [
     ...Array(42).fill('INFO'), ...Array(24).fill('DEBUG'),
@@ -81,7 +105,7 @@ function seededLogs(apps, servers) {
       log_id: `LOG-${(9100 + i).toString(16).toUpperCase()}`,
       timestamp: new Date(now - (i * 7 + (i % 5)) * 60_000).toISOString(),
       level,
-      message,
+      message: varyNumericTokens(message, i),
       source_ip: ['10.0.0.1', '10.0.1.5', '172.16.0.3', '203.0.113.42'][i % 4],
       application_id: app._id,
       server_id: server._id,
