@@ -217,3 +217,45 @@ test('acknowledgeAlert on a real alert still succeeds', async () => {
   const result = await demoApi.acknowledgeAlert(list[0]._id)
   assert.equal(result.success, true)
 })
+
+// --- Strict-typing parity pin: non-string input must earn the honest
+// validation error, not a raw TypeError crashing inside .trim()/.toUpperCase().
+test('generateLog refuses numeric message with the honest validation error', async () => {
+  localStorage.removeItem(KEY)
+  await assert.rejects(() => demoApi.generateLog({ message: 42 }), /must be a string/)
+})
+
+test('generateLog refuses object message honestly', async () => {
+  localStorage.removeItem(KEY)
+  await assert.rejects(() => demoApi.generateLog({ message: {} }), /must be a string/)
+})
+
+test('generateLog refuses numeric level honestly', async () => {
+  localStorage.removeItem(KEY)
+  await assert.rejects(() => demoApi.generateLog({ message: 'valid message', level: 3 }), /level must be a string/)
+})
+
+// --- Coercion-garbage + silent-no-op parity pins
+test('createApp refuses object app_name — no [object Object] garbage', async () => {
+  localStorage.removeItem(KEY)
+  await assert.rejects(() => demoApi.createApp({ app_name: {} }), /must be a string/)
+})
+
+test('createServer refuses object hostname honestly', async () => {
+  localStorage.removeItem(KEY)
+  await assert.rejects(() => demoApi.createServer({ hostname: [] }), /must be a string/)
+})
+
+test('deleteServer refuses nonexistent ids honestly', async () => {
+  localStorage.removeItem(KEY)
+  await assert.rejects(() => demoApi.deleteServer('no-such-server'), /Not found/)
+})
+
+test('deleteServer on a real server reports retainedLogs', async () => {
+  localStorage.removeItem(KEY)
+  const servers = await demoApi.servers()
+  if (!servers.length) return
+  const result = await demoApi.deleteServer(servers[0]._id)
+  assert.equal(result.success, true)
+  assert.equal(typeof result.retainedLogs, 'number')
+})

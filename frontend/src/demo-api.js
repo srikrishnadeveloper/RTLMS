@@ -210,7 +210,11 @@ function boundedHours(value, fallback) {
 }
 
 function validateLogInput(body) {
-  if (!body.message || !body.message.trim()) throw new Error('Message is required')
+  // Strict-typing parity with the backend: non-string input must earn the
+  // honest validation error, not a raw TypeError from .trim()/.toUpperCase()
+  // crashing on a number or object.
+  if (typeof body.message !== 'string' || !body.message.trim()) throw new Error('Message is required and must be a string')
+  if (body.level !== undefined && typeof body.level !== 'string') throw new Error('level must be a string')
   const level = (body.level || 'INFO').toUpperCase()
   if (!VALID_LOG_LEVELS.includes(level)) {
     throw new Error(`Invalid level; must be one of ${VALID_LOG_LEVELS.join(', ')}`)
@@ -313,7 +317,10 @@ export const demoApi = {
   },
   apps: async () => copy(read().applications),
   createApp: async body => mutate(state => {
-    const appName = String(body.app_name || '').trim()
+    // Strict typing, not coercion: String({}) is the literal garbage string
+    // "[object Object]" — the backend refuses it, the demo must too.
+    if (body.app_name !== undefined && typeof body.app_name !== 'string') throw new Error('app_name must be a string')
+    const appName = (body.app_name || '').trim()
     if (!appName) throw new Error('app_name is required')
     const doc = { ...body, app_name: appName, _id: `app-${hex()}`, created_at: nowIso() }
     state.applications.push(doc)
@@ -335,7 +342,8 @@ export const demoApi = {
   }),
   servers: async () => copy(read().servers),
   createServer: async body => mutate(state => {
-    const hostname = String(body.hostname || '').trim()
+    if (body.hostname !== undefined && typeof body.hostname !== 'string') throw new Error('hostname must be a string')
+    const hostname = (body.hostname || '').trim()
     if (!hostname) throw new Error('hostname is required')
     const doc = { ...body, hostname, _id: `srv-${hex()}`, datacenter: body.datacenter || 'browser-local' }
     state.servers.push(doc)
@@ -348,9 +356,13 @@ export const demoApi = {
     return copy(state.servers[index])
   }),
   deleteServer: async id => mutate(state => {
+    // Parity with deleteApp and the backend: deleting nothing must not report
+    // success, and log retention is reported rather than implied away.
+    if (!state.servers.some(item => idEq(item._id, id))) throw new Error('Not found')
+    const retainedLogs = state.log_entries.filter(log => idEq(log.server_id, id)).length
     state.servers = state.servers.filter(item => !idEq(item._id, id))
     state.applications = state.applications.map(app => ({ ...app, server_ids: (app.server_ids || []).filter(serverId => !idEq(serverId, id)) }))
-    return { success: true }
+    return { success: true, retainedLogs }
   }),
   alerts: async () => copy(activeAlerts(read().alerts)),
   acknowledgeAlert: async id => mutate(state => {
