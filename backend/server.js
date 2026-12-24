@@ -79,8 +79,12 @@ app.get('/api/dashboard/overview', async (req, res) => {
         level: 'ERROR',
         timestamp: { $gte: new Date(Date.now() - 86400000) }
       }),
+      // Servers carry `region`, never `datacenter` — grouping by the latter
+      // produced a permanently null-keyed distribution (surfaced by the
+      // demo/backend shape-diff harness). Region is this product's datacenter
+      // concept; the response key stays for contract stability.
       col('servers').aggregate([
-        { $group: { _id: '$datacenter', count: { $sum: 1 } } },
+        { $group: { _id: '$region', count: { $sum: 1 } } },
         { $project: { datacenter: '$_id', count: 1, _id: 0 } }
       ]).toArray()
     ]);

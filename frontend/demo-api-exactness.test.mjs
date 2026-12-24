@@ -12,7 +12,7 @@ const { demoApi } = await import('./src/demo-api.js')
 
 test('error hotspot analysis counts digit-exact and ignores out-of-window and non-error logs', async () => {
   await demoApi.dashboard()
-  const key = 'rtlms.browser-local-demo.v3'
+  const key = 'rtlms.browser-local-demo.v4'
   const state = JSON.parse(localStorage.getItem(key))
   const app = state.applications[0]
   const server = state.servers[0]
@@ -36,7 +36,7 @@ test('error hotspot analysis counts digit-exact and ignores out-of-window and no
 
 test('cascade status sync is idempotent — never duplicates an active alert for the same server', async () => {
   await demoApi.dashboard()
-  const key = 'rtlms.browser-local-demo.v3'
+  const key = 'rtlms.browser-local-demo.v4'
   const state = JSON.parse(localStorage.getItem(key))
   state.servers[0].status = 'inactive'
   state.alerts = []
@@ -55,7 +55,7 @@ test('cascade status sync is idempotent — never duplicates an active alert for
 
 test('hotspot headline never understates — errors beyond the top-5 display cap still count', async () => {
   await demoApi.dashboard()
-  const key = 'rtlms.browser-local-demo.v3'
+  const key = 'rtlms.browser-local-demo.v4'
   const state = JSON.parse(localStorage.getItem(key))
   const now = Date.now()
   state.log_entries = []
@@ -78,7 +78,7 @@ test('report window discloses truncation when distinct sources exceed the top-5 
   // stayed silent about the rest — in an incident report, invisible sources
   // are invisible attackers/hosts. The label now carries the honest fraction.
   await demoApi.dashboard()
-  const key = 'rtlms.browser-local-demo.v3'
+  const key = 'rtlms.browser-local-demo.v4'
   const state = JSON.parse(localStorage.getItem(key))
   const app = state.applications[0]
   const server = state.servers[0]
@@ -96,7 +96,7 @@ test('report window discloses truncation when distinct sources exceed the top-5 
 
 test('report window stays silent about truncation when all sources fit', async () => {
   await demoApi.dashboard()
-  const key = 'rtlms.browser-local-demo.v3'
+  const key = 'rtlms.browser-local-demo.v4'
   const state = JSON.parse(localStorage.getItem(key))
   const app = state.applications[0]
   const server = state.servers[0]
@@ -113,7 +113,7 @@ test('report window stays silent about truncation when all sources fit', async (
 
 test('hotspot analysis: orphaned references render honest attribution — never ambiguous Unknown', async () => {
   await demoApi.dashboard()
-  const key = 'rtlms.browser-local-demo.v3'
+  const key = 'rtlms.browser-local-demo.v4'
   const state = JSON.parse(localStorage.getItem(key))
   const server = state.servers[0]
   const now = Date.now()

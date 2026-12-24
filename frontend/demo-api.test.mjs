@@ -11,7 +11,7 @@ globalThis.localStorage = {
 const { demoApi } = await import('./src/demo-api.js')
 
 test('browser-local retention cleanup follows the backend TTL contract selectively', async () => {
-  const key = 'rtlms.browser-local-demo.v3'
+  const key = 'rtlms.browser-local-demo.v4'
   await demoApi.dashboard()
   const state = JSON.parse(localStorage.getItem(key))
 
@@ -53,7 +53,7 @@ test('browser-local retention cleanup follows the backend TTL contract selective
   assert.equal(localStorage.getItem('unrelated-review-preference'), 'keep')
 })
 
-const KEY = 'rtlms.browser-local-demo.v3'
+const KEY = 'rtlms.browser-local-demo.v4'
 
 async function freshState() {
   store.delete(KEY)

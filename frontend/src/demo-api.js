@@ -5,17 +5,21 @@ export const STATIC_DEMO = typeof window !== 'undefined' && (
   || import.meta.env.VITE_RTLMS_STATIC_DEMO === '1'
 )
 
-const KEY = 'rtlms.browser-local-demo.v3'
+const KEY = 'rtlms.browser-local-demo.v4'
 const nowIso = () => new Date().toISOString()
 const hex = () => Math.random().toString(16).slice(2, 10)
 const copy = value => JSON.parse(JSON.stringify(value))
 
+// Field set mirrors real backend documents: `region` is the datacenter
+// concept (the backend's dashboard aggregation groups by it). The first
+// demo seed invented `datacenter` — a field real server documents never
+// carry — which also masked the backend's own broken aggregation.
 const serverSeed = [
-  { _id: 'srv-prod-01', hostname: 'prod-server-01', environment: 'production', status: 'active', datacenter: 'ap-south-1a' },
-  { _id: 'srv-prod-02', hostname: 'prod-server-02', environment: 'production', status: 'active', datacenter: 'ap-south-1a' },
-  { _id: 'srv-db-01', hostname: 'prod-db-01', environment: 'production', status: 'active', datacenter: 'ap-south-1b' },
-  { _id: 'srv-edge-01', hostname: 'edge-cache-01', environment: 'production', status: 'active', datacenter: 'edge-pop' },
-  { _id: 'srv-stage-01', hostname: 'staging-node-01', environment: 'staging', status: 'maintenance', datacenter: 'ap-south-1c' },
+  { _id: 'srv-prod-01', hostname: 'prod-server-01', environment: 'production', status: 'active', region: 'ap-south-1a', instance_type: 'c5.2xlarge', role: 'application', app_ids: [], created_at: '2026-11-02T09:00:00Z', updated_at: '2026-12-20T09:00:00Z' },
+  { _id: 'srv-prod-02', hostname: 'prod-server-02', environment: 'production', status: 'active', region: 'ap-south-1a', instance_type: 'c5.2xlarge', role: 'application', app_ids: [], created_at: '2026-11-02T09:05:00Z', updated_at: '2026-12-20T09:05:00Z' },
+  { _id: 'srv-db-01', hostname: 'prod-db-01', environment: 'production', status: 'active', region: 'ap-south-1b', instance_type: 'r5.xlarge', role: 'database', app_ids: [], created_at: '2026-11-03T11:00:00Z', updated_at: '2026-12-19T11:00:00Z' },
+  { _id: 'srv-edge-01', hostname: 'edge-cache-01', environment: 'production', status: 'active', region: 'edge-pop', instance_type: 't3.large', role: 'edge', app_ids: [], created_at: '2026-11-05T14:00:00Z', updated_at: '2026-12-18T14:00:00Z' },
+  { _id: 'srv-stage-01', hostname: 'staging-node-01', environment: 'staging', status: 'maintenance', region: 'ap-south-1c', instance_type: 't3.medium', role: 'application', app_ids: [], created_at: '2026-11-06T08:00:00Z', updated_at: '2026-12-17T08:00:00Z' },
 ]
 
 const appSeed = [
@@ -236,7 +240,7 @@ export function demoDashboard() {
   const state = read()
   const cutoff = Date.now() - 86_400_000
   const byDc = Object.values(state.servers.reduce((acc, server) => {
-    const key = server.datacenter || 'unknown'
+    const key = server.region || 'unknown'
     acc[key] ||= { datacenter: key, count: 0 }
     acc[key].count += 1
     return acc
