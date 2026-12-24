@@ -1,6 +1,7 @@
 import { useState, useCallback } from 'react'
 import { LayoutDashboard, Database, ScrollText, Wifi, WifiOff, Zap } from 'lucide-react'
 import { useWs } from './useWebSocket'
+import { STATIC_DEMO, resetDemo } from './demo-api'
 import Dashboard from './tabs/Dashboard'
 import CrudOps from './tabs/CrudOps'
 import LogManagement from './tabs/LogManagement'
@@ -63,10 +64,26 @@ export default function App() {
               ))}
             </nav>
 
-            <div className={`rtlms-connection ${ws.connected ? 'is-live' : 'is-offline'}`}>
-              {ws.connected ? <Wifi size={12} /> : <WifiOff size={12} />}
-              <span className="rtlms-connection-full">{ws.connected ? (ws.demo ? 'browser-local demo' : 'live bus') : 'offline'}</span>
-              <span className="rtlms-connection-short">{ws.connected ? (ws.demo ? 'demo' : 'live') : 'offline'}</span>
+            <div className="flex items-center gap-2">
+              {STATIC_DEMO && (
+                <button
+                  onClick={() => {
+                    if (window.confirm('Reset the demo data? Every change you made will be discarded and the original fixtures restored.')) {
+                      resetDemo()
+                      window.location.reload()
+                    }
+                  }}
+                  className="text-[11px] text-slate-500 hover:text-slate-700 underline underline-offset-2 transition-colors"
+                  aria-label="Reset demo data to the original fixtures"
+                >
+                  reset demo
+                </button>
+              )}
+              <div className={`rtlms-connection ${ws.connected ? 'is-live' : 'is-offline'}`}>
+                {ws.connected ? <Wifi size={12} /> : <WifiOff size={12} />}
+                <span className="rtlms-connection-full">{ws.connected ? (ws.demo ? 'browser-local demo' : 'live bus') : 'offline'}</span>
+                <span className="rtlms-connection-short">{ws.connected ? (ws.demo ? 'demo' : 'live') : 'offline'}</span>
+              </div>
             </div>
           </div>
         </div>

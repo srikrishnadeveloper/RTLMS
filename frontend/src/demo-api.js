@@ -615,6 +615,13 @@ const jitter = (message) => message
   .replace(/\{depth\}/g, () => String(9 + Math.floor(Math.random() * 18)))
   .replace(/\{metrics\}/g, () => String(96 + Math.floor(Math.random() * 80)))
 
+// Self-healing demo: visitors can mutate or delete every fixture through the
+// CRUD surface, and the state persists in localStorage — without a reset path
+// a curious first-time visitor's broken demo follows them across visits.
+export function resetDemo() {
+  try { localStorage.removeItem(KEY) } catch {}
+}
+
 export function demoTick() {
   const templates = [
     ['INFO', 'HTTP GET /api/metrics → 200 OK in {fastms}ms'],
