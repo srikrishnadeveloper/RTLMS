@@ -242,7 +242,7 @@ export default function LogManagement({ toast, ws }) {
                   <span className="text-xs text-slate-500">
                     {filterResults.length >= 100
                       ? `${filterResults.length} shown — results are capped at 100; refine filters to narrow`
-                      : `${filterResults.length} logs`}
+                      : `${filterResults.length} log${filterResults.length === 1 ? '' : 's'}`}
                   </span>
                   {filterResults.length > 0 && (
                     <button onClick={exportCsv} className="flex items-center gap-1 text-xs text-blue-600 hover:text-blue-700 font-medium transition-colors">

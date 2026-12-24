@@ -524,9 +524,9 @@ export const demoApi = {
       const topIPs = topSources.map(row => `${row._id} (${row.count})`).join(', ')
       return {
         success: true,
-        message: `${hours}h Report — ${stats.total} logs | Error rate: ${errPct}% | Warn rate: ${warnPct}%\n` +
+        message: `${hours}h Report — ${stats.total} log${stats.total === 1 ? '' : 's'} | Error rate: ${errPct}% | Warn rate: ${warnPct}%\n` +
                  `Breakdown: ${levels}\n` +
-                 `Peak hour: ${peakHour ? `${peakHour._id}:00 UTC (${peakHour.count} logs, ${peakHour.errors} errors)` : 'N/A'}\n` +
+                 `Peak hour: ${peakHour ? `${peakHour._id}:00 UTC (${peakHour.count} log${peakHour.count === 1 ? '' : 's'}, ${peakHour.errors} error${peakHour.errors === 1 ? '' : 's'})` : 'N/A'}\n` +
                  `Top IPs: ${topIPs || 'N/A'}${distinctSources > 5 ? ` — 5 of ${distinctSources} distinct sources shown` : ''}`,
         affected: stats.total,
         data: report,
