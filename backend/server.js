@@ -121,11 +121,14 @@ app.post('/api/applications', async (req, res) => {
     // (analytics rows, alert messages, ticker text). A nameless application
     // renders as undefined and once crashed the dashboard — the write side
     // is where that class must be closed.
-    if (!req.body.app_name || !String(req.body.app_name).trim()) {
-      return res.status(400).json({ error: 'app_name is required' });
+    // Strict typing: String({}) coerces to the literal garbage string
+    // "[object Object]" — which would then become the aggregation identity
+    // of an application in every downstream view.
+    if (typeof req.body.app_name !== 'string' || !req.body.app_name.trim()) {
+      return res.status(400).json({ error: 'app_name is required and must be a string' });
     }
-    if (!req.body.environment || !String(req.body.environment).trim()) {
-      return res.status(400).json({ error: 'Missing required field(s): environment' });
+    if (typeof req.body.environment !== 'string' || !req.body.environment.trim()) {
+      return res.status(400).json({ error: 'Missing required field(s): environment (must be a string)' });
     }
     const cleanName = String(req.body.app_name).trim();
     // app_name is the display/aggregation identity in every downstream view —
@@ -208,13 +211,13 @@ app.get('/api/servers', async (req, res) => {
 
 app.post('/api/servers', async (req, res) => {
   try {
-    if (!req.body.hostname || !String(req.body.hostname).trim()) {
-      return res.status(400).json({ error: 'hostname is required' });
+    if (typeof req.body.hostname !== 'string' || !req.body.hostname.trim()) {
+      return res.status(400).json({ error: 'hostname is required and must be a string' });
     }
     // Incomplete records must not enter silently: a server without
     // environment/status renders as a degenerate card consumers can't
     // reason about (verified live 2026-12-23).
-    const missingServerFields = ['environment', 'status'].filter((f) => !req.body[f] || !String(req.body[f]).trim());
+    const missingServerFields = ['environment', 'status'].filter((f) => typeof req.body[f] !== 'string' || !req.body[f].trim());
     if (missingServerFields.length) {
       return res.status(400).json({ error: `Missing required field(s): ${missingServerFields.join(', ')}` });
     }
@@ -353,13 +356,20 @@ app.get('/api/logs/filter', async (req, res) => {
 
 app.post('/api/logs/generate', async (req, res) => {
   try {
-    if (!req.body.message || !req.body.message.trim()) {
-      return res.status(400).json({ error: 'Message is required' });
+    // Strict typing, not coercion: String(42) or String({}) would silently
+    // store garbage, and calling .trim()/.toUpperCase() on non-strings threw
+    // a bare 500 indistinguishable from a server outage (verified live
+    // 2026-12-24: numeric message, object message, numeric level all 500ed).
+    if (typeof req.body.message !== 'string' || !req.body.message.trim()) {
+      return res.status(400).json({ error: 'Message is required and must be a string' });
     }
     // Level is an aggregation key across the whole dashboard (by-level counts,
     // filters, threshold rules). Accepting arbitrary strings here silently
     // polluted every one of those views — restrict to the known taxonomy.
     const VALID_LEVELS = ['DEBUG', 'INFO', 'WARN', 'ERROR', 'CRITICAL'];
+    if (req.body.level !== undefined && typeof req.body.level !== 'string') {
+      return res.status(400).json({ error: 'level must be a string' });
+    }
     const level = (req.body.level || 'INFO').toUpperCase();
     if (!VALID_LEVELS.includes(level)) {
       return res.status(400).json({ error: `Invalid level; must be one of ${VALID_LEVELS.join(', ')}` });
@@ -726,6 +736,11 @@ app.post('/api/triggers/execute', async (req, res) => {
 app.post('/api/mongodb/execute', async (req, res) => {
   try {
     const { command } = req.body;
+    // command.match below throws on non-strings — a missing or numeric
+    // command is a client error (400), not a server failure (500).
+    if (typeof command !== 'string' || !command.trim()) {
+      return res.status(400).json({ error: 'command is required and must be a string' });
+    }
     const validCollections = ['log_entries', 'applications', 'servers', 'alerts'];
 
     const findMatch = command.match(/db\.(\w+)\.find\(\)/i);
