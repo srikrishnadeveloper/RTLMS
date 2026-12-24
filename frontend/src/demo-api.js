@@ -104,7 +104,10 @@ function seededLogs(apps, servers) {
       ...out[i],
       timestamp: new Date(now - (i + 1) * 20_000).toISOString(),
       level: 'ERROR',
-      message: 'HTTP POST /api/payments → 500 Internal Server Error (1180ms)',
+      // Per-entry duration spread: twelve byte-identical millisecond values
+      // are the same fabrication tell the live tick jitter fixes — a real
+      // payment storm recurs with varying latency.
+      message: `HTTP POST /api/payments → 500 Internal Server Error (${1130 + ((i * 53) % 210)}ms)`,
       application_id: app._id,
       server_id: server._id,
       stack_trace: traces[0],
