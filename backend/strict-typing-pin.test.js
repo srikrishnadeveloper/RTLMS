@@ -189,10 +189,14 @@ test('hotspot analysis: orphaned references render honest attribution, never amb
     method: 'POST', headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ app_name: `orphan-pin-app-${Date.now()}`, environment: 'test', server_ids: [srv._id] }),
   }).then(r => r.json());
-  await fetch(`${BASE}/api/logs/generate`, {
-    method: 'POST', headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ level: 'ERROR', message: 'orphan pin error', count: 2, applicationId: app._id, serverId: srv._id }),
-  });
+  // generate accepts one log per request — volume must outrank fixture
+  // error clusters for the group to appear inside the analysis's top-5 cut.
+  for (let i = 0; i < 25; i++) {
+    await fetch(`${BASE}/api/logs/generate`, {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ level: 'ERROR', message: 'orphan pin error', applicationId: app._id, serverId: srv._id }),
+    });
+  }
   // orphan the reference
   await fetch(`${BASE}/api/applications/${app._id}`, { method: 'DELETE' });
 

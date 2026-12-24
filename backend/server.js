@@ -801,9 +801,16 @@ app.post('/api/mongodb/execute', async (req, res) => {
     }
     const validCollections = ['log_entries', 'applications', 'servers', 'alerts'];
 
-    const findMatch = command.match(/db\.(\w+)\.find\(\)/i);
-    const findOneMatch = command.match(/db\.(\w+)\.findOne\(\)/i);
-    const countMatch = command.match(/db\.(\w+)\.count\(\)/i);
+    // Anchored full-command matching: a decorated query like
+    // `db.x.find().forEach(...)` or `db.x.find().limit(5)` must NOT silently
+    // execute as the bare shape — the user asked for one thing and would
+    // receive another with no signal. Anything beyond the exact supported
+    // form is refused with guidance instead.
+    const shape = (op) => new RegExp('^\\s*db\\.(\\w+)\\.' + op + '\\(\\)\\s*;?\\s*$', 'i');
+    const findMatch = command.match(shape('find'));
+    const findOneMatch = command.match(shape('findOne'));
+    const countMatch = command.match(shape('count'));
+    const looksSupported = /db\.\w+\.(find|findOne|count)\(/i.test(command);
 
     if (findOneMatch) {
       const cName = findOneMatch[1].toLowerCase();
@@ -829,7 +836,9 @@ app.post('/api/mongodb/execute', async (req, res) => {
       const count = await col(cName).countDocuments();
       res.json({ result: count });
     } else {
-      res.json({ error: 'Unsupported command. Use db.<collection>.find(), findOne(), or count()' });
+      res.json({ error: looksSupported
+        ? 'Unsupported query shape — this console executes only the exact forms db.<collection>.find(), findOne(), or count() with empty parentheses; chained operations (.limit, .forEach, filters) are not interpreted and are refused rather than silently dropped'
+        : 'Unsupported command. Use db.<collection>.find(), findOne(), or count()' });
     }
   } catch (e) { console.error('Failed to execute mongodb operation:', e); res.status(500).json({ error: 'Failed to execute mongodb operation' }); }
 });
